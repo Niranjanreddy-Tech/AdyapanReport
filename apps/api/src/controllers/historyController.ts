@@ -1,0 +1,57 @@
+import type { Request, Response } from 'express';
+import {
+  getTeamHistory,
+  getTeamCalendar,
+  getWeeklySummary,
+  getMonthlySummary,
+} from '../services/historyService.js';
+import { getStreakLeaderboard } from '../services/streakService.js';
+import { assertTeamAccess } from '../middleware/auth.js';
+
+export async function getHistory(req: Request, res: Response) {
+  const q = req.query as {
+    teamId?: string;
+    dateFrom?: string;
+    dateTo?: string;
+    reportType?: string;
+    page?: string;
+    pageSize?: string;
+  };
+  // Non-owner: can only see their own team's history
+  if (q.teamId) assertTeamAccess(req.principal!, q.teamId);
+
+  const { rows, total } = await getTeamHistory({
+    teamId: q.teamId,
+    dateFrom: q.dateFrom,
+    dateTo: q.dateTo,
+    reportType: q.reportType,
+    page: Number(q.page ?? 1),
+    pageSize: Number(q.pageSize ?? 30),
+  });
+  res.json({ rows, total });
+}
+
+export async function getCalendar(req: Request, res: Response) {
+  const { teamId } = req.params as { teamId: string };
+  assertTeamAccess(req.principal!, teamId);
+  const { end } = req.query as { end?: string };
+  const calendar = await getTeamCalendar(teamId, end);
+  res.json({ calendar });
+}
+
+export async function getWeekly(req: Request, res: Response) {
+  const { end } = req.query as { end?: string };
+  const summary = await getWeeklySummary(end);
+  res.json({ summary });
+}
+
+export async function getMonthly(req: Request, res: Response) {
+  const { end } = req.query as { end?: string };
+  const summary = await getMonthlySummary(end);
+  res.json({ summary });
+}
+
+export async function getLeaderboard(req: Request, res: Response) {
+  const leaderboard = await getStreakLeaderboard();
+  res.json({ leaderboard });
+}

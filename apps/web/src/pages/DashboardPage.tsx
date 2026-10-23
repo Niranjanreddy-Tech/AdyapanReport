@@ -1,0 +1,635 @@
+import { useCallback, useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { api } from '../lib/api.js';
+import { loadSession } from '../lib/session.js';
+import { Spinner } from '../components/Spinner.js';
+import { Alert } from '../components/Alert.js';
+import { Button } from '../components/Button.js';
+import { EmptyState } from '../components/EmptyState.js';
+import { BarChart } from '../components/charts/BarChart.js';
+import { LineChart } from '../components/charts/LineChart.js';
+import { LateBadge } from '../components/StreakBadge.js';
+import { InlineName } from '../components/InlineName.js';
+import { AppNav } from '../components/AppNav.js';
+import { useAuth } from '../features/authentication/AuthContext.js';
+import { kolkataToday, formatDate } from '../lib/date.js';
+import type {
+  DashboardAnalytics,
+  Pagination,
+  Report,
+  Team,
+} from '../types/index.js';
+
+const inr = (n: number) => `₹${n.toLocaleString('en-IN')}`;
+
+/* ── Live clock (IST) ────────────────────────────────────────────────────── */
+function useDashboardClock() {
+  const [ist, setIst] = useState(() => new Date(Date.now() + (5 * 60 + 30) * 60_000));
+  useEffect(() => {
+    const id = setInterval(
+      () => setIst(new Date(Date.now() + (5 * 60 + 30) * 60_000)),
+      1000,
+    );
+    return () => clearInterval(id);
+  }, []);
+  const hh = ist.getUTCHours();
+  const mm = String(ist.getUTCMinutes()).padStart(2, '0');
+  const ss = String(ist.getUTCSeconds()).padStart(2, '0');
+  const ampm = hh >= 12 ? 'PM' : 'AM';
+  const h12 = String(hh % 12 || 12).padStart(2, '0');
+  const timeStr = `${h12}:${mm}:${ss}`;
+  const dateStr = ist.toLocaleDateString('en-IN', {
+    weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+  });
+  const greeting = hh < 12 ? 'Good morning' : hh < 17 ? 'Good afternoon' : 'Good evening';
+  return { timeStr, ampm, dateStr, greeting };
+}
+
+export function DashboardPage() {
+  const navigate = useNavigate();
+  const today = kolkataToday();
+  const { me, updateName } = useAuth();
+  const { timeStr, ampm, dateStr, greeting } = useDashboardClock();
+
+  // Clean display name
+  function cleanName(raw: string | null): string {
+    if (!raw) return 'Admin';
+    if (/^[a-z0-9-]+$/.test(raw))
+      return raw.split('-').map((w) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    return raw;
+  }
+  const displayName = cleanName(me?.fullName ?? null);
+
+  const [dateFrom, setDateFrom] = useState(today);
+  const [dateTo, setDateTo] = useState(today);
+  const [teamId, setTeamId] = useState('');
+  const [reportType, setReportType] = useState('');
+  const [status, setStatus] = useState('');
+  const [search, setSearch] = useState('');
+  const [page, setPage] = useState(1);
+  const [sortDir, setSortDir] = useState<'asc' | 'desc'>('desc');
+
+  const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
+  const [teams, setTeams] = useState<Team[]>([]);
+  const [reports, setReports] = useState<Report[]>([]);
+  const [pagination, setPagination] = useState<Pagination | null>(null);
+
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    api.teams().then((r) => setTeams(r.teams)).catch(() => undefined);
+  }, []);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      const [a, list] = await Promise.all([
+        api.analytics({ dateFrom, dateTo, teamId: teamId || undefined }),
+        api.listReports({
+          dateFrom,
+          dateTo,
+          teamId: teamId || undefined,
+          reportType: reportType || undefined,
+          status: status || undefined,
+          search: search || undefined,
+          page,
+          pageSize: 10,
+          sortDir,
+          sortBy: 'reporting_date',
+        }),
+      ]);
+      setAnalytics(a.analytics);
+      setReports(list.reports);
+      setPagination(list.pagination);
+    } catch {
+      setError('Could not load dashboard data. Please try again.');
+    } finally {
+      setLoading(false);
+    }
+  }, [dateFrom, dateTo, teamId, reportType, status, search, page, sortDir]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  function exportCsv() {
+    const session = loadSession();
+    const url = api.exportUrl({
+      dateFrom,
+      dateTo,
+      teamId: teamId || undefined,
+      reportType: reportType || undefined,
+      status: status || undefined,
+    });
+    fetch(url, { headers: session?.token ? { 'x-team-session': session.token } : {} })
+      .then((r) => r.blob())
+      .then((blob) => {
+        const href = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = href;
+        a.download = `adyapan-reports-${today}.csv`;
+        a.click();
+        URL.revokeObjectURL(href);
+      })
+      .catch(() => setError('Export failed. Please try again.'));
+  }
+
+  const teamName = (id: string) => teams.find((t) => t.id === id)?.name ?? id;
+
+  return (
+    <div className="min-h-screen bg-paper">
+      {/* ── STICKY DARK NAVBAR ───────────────────────────────────────────── */}
+      <AppNav variant="dark" />
+
+      {/* ── DARK ADMIN HERO HEADER ───────────────────────────────────────── */}
+      <div className="relative overflow-hidden bg-[#0F1117] no-print">
+        {/* glow orbs */}
+        <div className="pointer-events-none absolute -left-20 -top-20 h-80 w-80 rounded-full bg-brand-500/20 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute right-0 top-0 h-64 w-64 rounded-full bg-brand-400/10 blur-3xl" aria-hidden />
+
+        <div className="relative mx-auto max-w-7xl px-4">
+          {/* greeting + clock */}
+          <div className="flex flex-col gap-4 py-6 sm:flex-row sm:items-end sm:justify-between">
+            <div>
+              <p className="text-sm font-semibold text-brand-400">{greeting},</p>
+              <div className="mt-1 flex items-baseline gap-2">
+                <InlineName
+                  name={displayName}
+                  onSave={updateName}
+                  light
+                  textClass="text-3xl font-extrabold tracking-tight text-white sm:text-4xl"
+                />
+                <span className="text-white/25 text-2xl">✦</span>
+              </div>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/40">{me?.role ?? 'Owner'}</p>
+            </div>
+            <div className="text-left sm:text-right">
+              <p className="font-mono text-4xl font-extrabold tracking-tight text-white tabular-nums" aria-live="polite">
+                {timeStr}
+                <span className="ml-1.5 text-2xl font-bold text-brand-400">{ampm}</span>
+              </p>
+              <p className="mt-1 text-sm text-white/40">{dateStr}</p>
+            </div>
+          </div>
+
+          {/* ADYAPAN brand strip */}
+          <div className="border-t border-white/10 py-4 flex items-center justify-between gap-4">
+            <p className="text-3xl font-black tracking-[0.2em] text-brand-500 sm:text-4xl">
+              ADYAPAN
+            </p>
+            <p className="hidden text-xs text-white/30 sm:block">Owner dashboard · Daily report summary</p>
+            <div className="flex items-center gap-3">
+              <Button variant="ghost" className="border border-white/20 text-white/70 hover:border-white/40 hover:text-white text-xs" onClick={exportCsv}>
+                Export CSV
+              </Button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* ── BODY ──────────────────────────────────────────────────────── */}
+      <div className="mx-auto max-w-7xl px-4">
+        {/* Filters */}
+        <div className="no-print card mt-6 grid grid-cols-1 gap-3 p-4 sm:grid-cols-2 lg:grid-cols-6">
+          <LabeledInput label="From" type="date" value={dateFrom} max={dateTo} onChange={setDateFrom} />
+          <LabeledInput label="To" type="date" value={dateTo} min={dateFrom} max={today} onChange={setDateTo} />
+          <LabeledSelect label="Team" value={teamId} onChange={setTeamId} options={[{ v: '', l: 'All teams' }, ...teams.map((t) => ({ v: t.id, l: t.name }))]} />
+          <LabeledSelect label="Type" value={reportType} onChange={setReportType} options={[{ v: '', l: 'All types' }, { v: 'morning', l: 'Morning' }, { v: 'eod', l: 'EOD' }]} />
+          <LabeledSelect label="Status" value={status} onChange={setStatus} options={[{ v: '', l: 'Any status' }, { v: 'submitted', l: 'Submitted' }, { v: 'revised', l: 'Revised' }]} />
+          <LabeledInput label="Search" type="text" value={search} placeholder="Search answers…" onChange={setSearch} />
+        </div>
+
+        {error && <Alert tone="error" className="mt-6">{error}</Alert>}
+
+        {loading && !analytics ? (
+          <Spinner label="Loading dashboard…" />
+        ) : analytics ? (
+          <div className="mt-6 space-y-6 pb-16">
+          {/* Morning not submitted panel */}
+          <NotSubmittedPanel
+            title={`Morning Report — Not Submitted (${analytics.missing.morning.length})`}
+            subtitle="Teams that have not submitted today's login report"
+            teams={analytics.missing.morning.map((m) => m.teamName)}
+          />
+
+          {/* Login attendance by vertical */}
+          <section className="card p-5">
+            <h2 className="text-lg font-bold text-ink">Login Attendance</h2>
+            <p className="text-sm text-ink-muted">Vertical-wise morning attendance</p>
+            <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+              {analytics.attendanceByVertical.map((v) => (
+                <div key={v.vertical} className="rounded-xl border border-beige-200 bg-paper/40 px-4 py-3">
+                  <p className="text-sm font-bold text-ink">{v.vertical}</p>
+                  <div className="mt-2 flex gap-4">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wide text-ink-muted">Present</p>
+                      <p className="text-lg font-extrabold text-ink">{v.present}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] uppercase tracking-wide text-ink-muted">Absent</p>
+                      <p className={`text-lg font-extrabold ${v.absent > 0 ? 'text-red-600' : 'text-ink'}`}>{v.absent}</p>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+            {analytics.attendanceByVertical.some((v) => v.absentTeams.length > 0) && (
+              <p className="mt-4 text-sm text-ink-soft">
+                <span className="font-semibold">Teams with absentees:</span>{' '}
+                {Array.from(new Set(analytics.attendanceByVertical.flatMap((v) => v.absentTeams))).join(', ')}
+              </p>
+            )}
+          </section>
+
+          {/* Charts: team performance + submission trend */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+            <section className="card p-5">
+              <h2 className="text-lg font-bold text-ink">Team performance</h2>
+              <p className="text-sm text-ink-muted">Payments vs target by team</p>
+              <div className="mt-4">
+                <BarChart
+                  primaryLabel="Payments"
+                  secondaryLabel="Target"
+                  data={analytics.performance
+                    .filter((p) => p.payments > 0 || p.target > 0)
+                    .slice(0, 12)
+                    .map((p) => ({ label: p.teamName.replace('TEAM ', ''), value: p.payments, secondary: p.target }))}
+                />
+              </div>
+            </section>
+            <section className="card p-5">
+              <h2 className="text-lg font-bold text-ink">Submissions trend</h2>
+              <p className="text-sm text-ink-muted">Last 7 days</p>
+              <div className="mt-4">
+                <LineChart
+                  labels={analytics.trend.map((d) => formatDate(d.date).replace(/,.*/, '').replace(/\s\d{4}$/, ''))}
+                  series={[
+                    { label: 'Morning', color: '#1A1A1A', points: analytics.trend.map((d) => d.morning) },
+                    { label: 'EOD', color: '#FF7417', points: analytics.trend.map((d) => d.eod) },
+                  ]}
+                />
+              </div>
+            </section>
+          </div>
+
+          {/* KPI tiles (dark + orange like screenshot) */}
+          <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+            <TileDark label="Login reports" value={analytics.totals.morningSubmitted} sub="morning submissions" />
+            <TileOrange label="Logout reports" value={analytics.totals.eodSubmitted} sub="EOD submissions" />
+            <TileLight label="Sales working" value={analytics.totals.salesWorking} sub="reported team members" />
+            <TileLight label="Payments" value={analytics.totals.payments} sub={`${inr(analytics.totals.revenueGenerated)} generated`} />
+          </div>
+
+          {/* Quick links to history / summaries */}
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            <QuickLink to="/history" icon="📋" title="Report history" desc="Full timeline · date, time, submitter, flags" />
+            <QuickLink to="/summaries" icon="📊" title="Weekly & monthly" desc="Team completion rates and progress" />
+            <QuickLink to="/summaries" icon="🔥" title="Streak leaderboard" desc="Who's keeping the daily streak alive" />
+          </div>
+
+          {/* Sales section + support status cards */}
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-[2fr_1fr]">
+            <section className="card p-5">
+              <h2 className="text-lg font-bold text-ink">Sales</h2>
+              <p className="text-sm text-ink-muted">Team, submitter, working people, payments and revenue pipeline</p>
+              <div className="mt-4 grid grid-cols-1 gap-3 sm:grid-cols-3">
+                <RevenueTile label="Total Revenue Generated" value={inr(analytics.totals.revenueGenerated)} />
+                <RevenueTile label="Total Revenue Projected" value={inr(analytics.totals.revenueProjected)} />
+                <RevenueTile label="Total Pending Amount" value={inr(analytics.totals.pendingPayment)} />
+              </div>
+              <DataTable
+                className="mt-4"
+                head={['Team', 'Name', 'Working', 'Payments', 'Generated', 'Projected', 'Pending']}
+                rows={analytics.salesTable.map((p) => [
+                  p.teamName,
+                  p.submitterName || '—',
+                  p.working,
+                  p.payments,
+                  inr(p.revenueGenerated),
+                  inr(p.revenueProjected),
+                  inr(p.pendingPayment),
+                ])}
+                emptyText="No reports submitted yet."
+                total={analytics.salesTable.length > 0 ? ['Total', '—', analytics.totals.salesWorking, analytics.totals.payments, inr(analytics.totals.revenueGenerated), inr(analytics.totals.revenueProjected), inr(analytics.totals.pendingPayment)] : undefined}
+              />
+            </section>
+
+            <div className="space-y-4">
+              {analytics.statusCards.map((c) => (
+                <section key={c.teamName} className="card p-5">
+                  <h3 className="text-base font-bold text-ink">{c.vertical}</h3>
+                  <div className="mt-3 inline-block rounded-xl bg-paper px-4 py-3">
+                    <p className="text-[11px] uppercase tracking-wide text-ink-muted">Status</p>
+                    <p className={`text-sm font-bold ${c.status === 'Submitted' ? 'text-green-700' : 'text-ink'}`}>{c.status}</p>
+                  </div>
+                </section>
+              ))}
+              {analytics.missing.eod.length > 0 && (
+                <NotSubmittedPanel
+                  compact
+                  title="Not submitted yet"
+                  teams={analytics.missing.eod.map((m) => m.teamName)}
+                />
+              )}
+            </div>
+          </div>
+
+          {/* Target vs achievement */}
+          <section className="card p-5">
+            <h2 className="text-lg font-bold text-ink">Target vs achievement</h2>
+            <p className="text-sm text-ink-muted">
+              {analytics.totals.targetMet} of {analytics.totals.targetTeams} teams met target
+            </p>
+            <DataTable
+              className="mt-4"
+              head={['Team', 'Target (number of payments)', 'Got', 'Status']}
+              rows={analytics.performance
+                .filter((p) => p.target > 0)
+                .map((p) => [
+                  p.teamName,
+                  p.target,
+                  p.payments,
+                  p.targetMet ? '✓ Met' : 'Below',
+                ])}
+              emptyText="No reports submitted yet."
+            />
+          </section>
+
+          {/* Lead Gen */}
+          <section className="card p-5">
+            <h2 className="text-lg font-bold text-ink">Lead Gen</h2>
+            <p className="text-sm text-ink-muted">Daily output by team and submitter</p>
+            <DataTable
+              className="mt-4"
+              head={['Team', 'Name', 'Working', 'Leads', 'Qualified', 'Campaigns', 'WhatsApp Groups', 'Participants']}
+              rows={analytics.leadGenTable
+                .filter((l) => l.working || l.leads)
+                .map((l) => [l.teamName, l.submitterName || '—', l.working, l.leads, l.qualified, l.campaigns, l.whatsappGroups, l.participants])}
+              emptyText="No reports submitted yet."
+            />
+          </section>
+
+          {/* Managers */}
+          <section className="card p-5">
+            <h2 className="text-lg font-bold text-ink">Managers</h2>
+            <p className="text-sm text-ink-muted">Reported payments and revenue</p>
+            <DataTable
+              className="mt-4"
+              head={['Name', 'Payments', 'Generated']}
+              rows={analytics.managersTable.map((m) => [m.submitterName || m.teamName, m.payments, inr(m.revenueGenerated)])}
+              emptyText="No reports submitted yet."
+            />
+          </section>
+
+          {/* Revenue comparison */}
+          <section className="card p-5">
+            <h2 className="text-lg font-bold text-ink">Revenue Comparison</h2>
+            <div className="mt-4 space-y-3">
+              <CompareRow
+                label="Revenue Generated"
+                a={`Sales ${inr(analytics.revenueComparison.salesRevenue)}`}
+                b={`Postsales ${inr(analytics.revenueComparison.postsalesRevenue)}`}
+              />
+              <CompareRow
+                label="Pending"
+                a={`Sales ${inr(analytics.revenueComparison.salesPending)}`}
+                b={`Postsales ${inr(analytics.revenueComparison.postsalesPending)}`}
+              />
+            </div>
+          </section>
+
+          {/* All reports table (existing) */}
+          <section className="card overflow-hidden">
+            <div className="flex items-center justify-between border-b border-beige-200 px-5 py-4">
+              <h2 className="text-lg font-bold text-ink">All reports</h2>
+              <button
+                className="text-sm font-semibold text-brand-600 hover:text-brand-700"
+                onClick={() => setSortDir((d) => (d === 'desc' ? 'asc' : 'desc'))}
+              >
+                Date {sortDir === 'desc' ? '↓' : '↑'}
+              </button>
+            </div>
+            {reports.length === 0 ? (
+              <div className="p-6">
+                <EmptyState title="No reports found" description="Try widening the date range or clearing filters." />
+              </div>
+            ) : (
+              <div className="overflow-x-auto">
+                <table className="w-full text-left text-sm">
+                  <thead className="bg-paper text-xs uppercase tracking-wide text-ink-muted">
+                    <tr>
+                      <th className="px-5 py-3">Team</th>
+                      <th className="px-5 py-3">Type</th>
+                      <th className="px-5 py-3">Date · Time (IST)</th>
+                      <th className="px-5 py-3">Status</th>
+                      <th className="px-5 py-3" />
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-beige-200">
+                    {reports.map((r) => (
+                      <tr key={r.id} className="hover:bg-paper/60">
+                        <td className="px-5 py-3 font-medium text-ink">{teamName(r.team_id)}</td>
+                        <td className="px-5 py-3">{r.report_type === 'morning' ? '🌅 Morning' : '🌇 EOD'}</td>
+                        <td className="px-5 py-3">
+                          <div className="text-sm">{formatDate(r.reporting_date)}</div>
+                          <div className="text-xs text-ink-muted">{r.submitted_at_ist ? `${r.submitted_at_ist} IST` : ''}</div>
+                        </td>
+                        <td className="px-5 py-3">
+                          <div className="flex flex-wrap gap-1.5">
+                            {r.late_flag && <LateBadge />}
+                            <span className="rounded-full bg-beige-200 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
+                              {r.status}{r.revision_number > 0 ? ` · rev ${r.revision_number}` : ''}
+                            </span>
+                          </div>
+                        </td>
+                        <td className="px-5 py-3 text-right">
+                          <button className="text-sm font-semibold text-brand-600 hover:text-brand-700" onClick={() => navigate(`/reports/${r.id}`)}>
+                            View
+                          </button>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            )}
+            {pagination && pagination.totalPages > 1 && (
+              <div className="flex items-center justify-between border-t border-beige-200 px-5 py-3 text-sm">
+                <span className="text-ink-muted">
+                  Page {pagination.page} of {pagination.totalPages} · {pagination.total} reports
+                </span>
+                <div className="flex gap-2">
+                  <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
+                  <Button variant="outline" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
+                </div>
+              </div>
+            )}
+          </section>
+        </div>
+      ) : null}
+      </div>
+    </div>
+  );
+}
+
+/* ----------------------------- sub-components ----------------------------- */
+
+function NotSubmittedPanel({ title, subtitle, teams, compact }: { title: string; subtitle?: string; teams: string[]; compact?: boolean }) {
+  if (teams.length === 0 && !compact) return null;
+  return (
+    <section className="rounded-2xl border border-red-200 bg-red-50/70 p-5">
+      <h2 className="text-lg font-bold text-red-700">{title}</h2>
+      {subtitle && <p className="text-sm text-red-700/70">{subtitle}</p>}
+      {teams.length === 0 ? (
+        <p className="mt-3 text-sm text-red-700/80">All caught up 🎉</p>
+      ) : compact ? (
+        <p className="mt-3 text-sm text-red-700/90">{teams.join(', ')}</p>
+      ) : (
+        <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
+          {teams.map((t) => (
+            <div key={t} className="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-ink">{t}</div>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}
+
+function TileDark({ label, value, sub }: { label: string; value: number | string; sub: string }) {
+  return (
+    <div className="rounded-2xl bg-ink p-5 text-white">
+      <p className="text-xs font-semibold text-white/70">{label}</p>
+      <p className="mt-1 text-3xl font-extrabold">{value}</p>
+      <p className="mt-0.5 text-xs text-white/60">{sub}</p>
+    </div>
+  );
+}
+function TileOrange({ label, value, sub }: { label: string; value: number | string; sub: string }) {
+  return (
+    <div className="rounded-2xl bg-brand-500 p-5 text-white">
+      <p className="text-xs font-semibold text-white/80">{label}</p>
+      <p className="mt-1 text-3xl font-extrabold">{value}</p>
+      <p className="mt-0.5 text-xs text-white/70">{sub}</p>
+    </div>
+  );
+}
+function TileLight({ label, value, sub }: { label: string; value: number | string; sub: string }) {
+  return (
+    <div className="card p-5">
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
+      <p className="mt-1 text-3xl font-extrabold text-ink">{value}</p>
+      <p className="mt-0.5 text-xs text-ink-muted">{sub}</p>
+    </div>
+  );
+}
+
+function RevenueTile({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="rounded-xl border border-beige-200 px-4 py-4">
+      <p className="text-xs font-semibold text-ink-muted">{label}</p>
+      <p className="mt-1 text-2xl font-extrabold text-ink">{value}</p>
+    </div>
+  );
+}
+
+function CompareRow({ label, a, b }: { label: string; a: string; b: string }) {
+  return (
+    <div className="flex items-center justify-between rounded-xl border border-beige-200 px-4 py-3">
+      <div className="text-sm">
+        <span className="font-bold text-ink">{label}:</span>{' '}
+        <span className="text-ink-soft">{a} vs {b}</span>
+      </div>
+      <span className="text-green-600" aria-hidden>✓</span>
+    </div>
+  );
+}
+
+function DataTable({
+  head,
+  rows,
+  emptyText,
+  total,
+  className,
+}: {
+  head: string[];
+  rows: (string | number)[][];
+  emptyText: string;
+  total?: (string | number)[];
+  className?: string;
+}) {
+  return (
+    <div className={`overflow-x-auto rounded-xl border border-beige-200 ${className ?? ''}`}>
+      <table className="w-full text-left text-sm">
+        <thead className="bg-paper text-[11px] uppercase tracking-wide text-ink-muted">
+          <tr>
+            {head.map((h) => (
+              <th key={h} className="px-4 py-3 font-semibold">{h}</th>
+            ))}
+          </tr>
+        </thead>
+        <tbody className="divide-y divide-beige-200">
+          {rows.length === 0 ? (
+            <tr>
+              <td colSpan={head.length} className="px-4 py-6 text-sm text-ink-muted">{emptyText}</td>
+            </tr>
+          ) : (
+            rows.map((row, i) => (
+              <tr key={i} className="hover:bg-paper/50">
+                {row.map((cell, j) => (
+                  <td key={j} className={`px-4 py-3 ${j === 0 ? 'font-medium text-ink' : 'text-ink-soft'}`}>{cell}</td>
+                ))}
+              </tr>
+            ))
+          )}
+          {total && (
+            <tr className="bg-paper font-bold text-ink">
+              {total.map((cell, j) => (
+                <td key={j} className="px-4 py-3">{cell}</td>
+              ))}
+            </tr>
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function QuickLink({ to, icon, title, desc }: { to: string; icon: string; title: string; desc: string }) {
+  return (
+    <a href={to} className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+      <span className="text-2xl shrink-0" aria-hidden>{icon}</span>
+      <div>
+        <p className="text-sm font-bold text-ink">{title}</p>
+        <p className="text-xs text-ink-muted">{desc}</p>
+      </div>
+    </a>
+  );
+}
+
+function LabeledInput({
+  label, type, value, onChange, placeholder, min, max,
+}: { label: string; type: string; value: string; onChange: (v: string) => void; placeholder?: string; min?: string; max?: string }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-semibold text-ink-muted">{label}</span>
+      <input type={type} value={value} min={min} max={max} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} className="input-base py-2.5 text-sm" />
+    </label>
+  );
+}
+
+function LabeledSelect({
+  label, value, onChange, options,
+}: { label: string; value: string; onChange: (v: string) => void; options: { v: string; l: string }[] }) {
+  return (
+    <label className="block">
+      <span className="mb-1 block text-xs font-semibold text-ink-muted">{label}</span>
+      <select value={value} onChange={(e) => onChange(e.target.value)} className="input-base py-2.5 text-sm">
+        {options.map((o) => (
+          <option key={o.v} value={o.v}>{o.l}</option>
+        ))}
+      </select>
+    </label>
+  );
+}

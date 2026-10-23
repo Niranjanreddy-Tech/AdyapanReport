@@ -1,0 +1,28 @@
+{
+  "name": "report-adyapan",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adyapan Daily Team Reporting System",
+  "workspaces": [
+    "apps/web",
+    "apps/api"
+  ],
+  "scripts": {
+    "dev": "concurrently --names \"API,WEB\" --prefix-colors \"cyan,magenta\" \"npm run dev:api\" \"npm run dev:web\"",
+    "dev:web": "npm run dev --workspace apps/web",
+    "dev:api": "npm run dev --workspace apps/api",
+    "build:web": "npm run build --workspace apps/web",
+    "build:api": "npm run build --workspace apps/api",
+    "build": "npm run build:api && npm run build:web",
+    "test:web": "npm run test --workspace apps/web",
+    "test:api": "npm run test --workspace apps/api",
+    "test": "npm run test:api && npm run test:web",
+    "lint": "npm run lint --workspaces --if-present"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.0"
+  },
+  "engines": {
+    "node": ">=18.18.0"
+  }
+}
