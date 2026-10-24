@@ -150,7 +150,7 @@ export function LoginPage() {
               </button>
 
               <p className="mt-6 border-t border-beige-200 pt-4 text-center text-xs text-ink-muted">
-                Passcodes are never stored in plain text. Your session is secured server-side.
+                SR's Adyapan Edutech Pvt. Ltd
               </p>
             </div>
           </div>
