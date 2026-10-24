@@ -13,3 +13,5 @@ process.env.SUPABASE_JWT_SECRET ??= 'test-jwt-secret';
 process.env.PASSCODE_PEPPER ??= 'test-pepper';
 process.env.SESSION_SECRET ??= 'test-session-secret-at-least-16-chars';
 process.env.CORS_ORIGINS ??= 'http://localhost:5173';
+// Placeholder so env schema validation passes in tests (no real DB is opened)
+process.env.DATABASE_URL ??= 'postgres://test:test@localhost:5432/test';
