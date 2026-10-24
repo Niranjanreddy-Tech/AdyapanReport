@@ -94,7 +94,8 @@ async function main() {
       await client.query(
         `insert into team_passcodes (team_id, label, passcode_hash, grants_role, is_active)
          values (null, 'Owner Access', $1, 'owner', true)
-         on conflict (label) do update set passcode_hash = excluded.passcode_hash, is_active = true`,
+         on conflict (label) where team_id is null
+         do update set passcode_hash = excluded.passcode_hash, is_active = true`,
         [hash],
       );
       // eslint-disable-next-line no-console
