@@ -1,22 +1,22 @@
 /**
  * Session state.
  *
- * The session TOKEN is now stored in an HttpOnly cookie set by the backend —
- * it is never accessible to JavaScript (XSS-safe). We only keep a lightweight
- * record in sessionStorage so the frontend knows the user is logged in and
- * what their role is, WITHOUT storing the actual token value.
+ * Dual approach for cross-origin deployments:
+ * 1. HttpOnly cookie (SameSite=None;Secure) — set by the backend, sent automatically
+ * 2. x-team-session header fallback — stored in sessionStorage for cross-origin cases
+ *    where cookies may be blocked (third-party cookie restrictions)
  */
 const KEY = 'adyapan.session.meta';
+const TOKEN_KEY = 'adyapan.session.token';
 
 export interface StoredSession {
-  /** true = session exists; the token itself lives in the HttpOnly cookie */
   isOwner: boolean;
-  /** Timestamp of when the session was established */
   createdAt: number;
 }
 
-export function saveSession(s: StoredSession): void {
+export function saveSession(s: StoredSession, token?: string): void {
   sessionStorage.setItem(KEY, JSON.stringify(s));
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
 }
 
 export function loadSession(): StoredSession | null {
@@ -29,6 +29,11 @@ export function loadSession(): StoredSession | null {
   }
 }
 
+export function loadToken(): string | null {
+  return sessionStorage.getItem(TOKEN_KEY);
+}
+
 export function clearSession(): void {
   sessionStorage.removeItem(KEY);
+  sessionStorage.removeItem(TOKEN_KEY);
 }

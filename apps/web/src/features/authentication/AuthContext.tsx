@@ -8,8 +8,7 @@ import {
   type ReactNode,
 } from 'react';
 import { api } from '../../lib/api.js';
-import { clearSession, loadSession, saveSession, type StoredSession } from '../../lib/session.js';
-import type { Me } from '../../types/index.js';
+import { clearSession, loadSession, saveSession, type StoredSession } from '../../lib/session.js';import type { Me } from '../../types/index.js';
 
 interface AuthState {
   session: StoredSession | null;

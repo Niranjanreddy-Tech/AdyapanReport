@@ -13,13 +13,13 @@ import { router } from './routes/index.js';
 /** Cookie name for the HttpOnly session token */
 export const SESSION_COOKIE = 'adyapan_session';
 
-/** Cookie options — HttpOnly, SameSite=Strict (CSRF-safe), Secure in prod */
+/** Cookie options — HttpOnly, SameSite=None+Secure for cross-origin (frontend ≠ API domain) */
 export function cookieOptions() {
   return {
     httpOnly: true,
-    sameSite: 'strict' as const,
-    secure: isProd,
-    maxAge: 8 * 60 * 60 * 1000, // 8h — matches JWT TTL
+    sameSite: 'none' as const,  // required for cross-origin (Vercel → Render)
+    secure: true,               // required when sameSite=none
+    maxAge: 8 * 60 * 60 * 1000,
     path: '/',
   };
 }

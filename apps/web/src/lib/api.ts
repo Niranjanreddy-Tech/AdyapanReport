@@ -1,4 +1,4 @@
-import { clearSession } from './session.js';
+import { clearSession, loadToken } from './session.js';
 import type {
   AppNotification,
   CalendarDay,
@@ -37,8 +37,10 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json');
   }
-  // credentials: 'include' sends the HttpOnly session cookie automatically.
-  // The token is never readable by JavaScript (XSS-safe).
+  // Send token as header (works cross-origin even when cookies are blocked)
+  const token = loadToken();
+  if (token) headers.set('x-team-session', token);
+  // Also send cookie if available (credentials: 'include')
   let res: Response;
   try {
     res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
