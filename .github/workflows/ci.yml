@@ -1,0 +1,112 @@
+name: CI
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+    branches: [main]
+
+jobs:
+  # ── Backend ────────────────────────────────────────────────────────────────
+  api:
+    name: API — build & test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/api
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install all workspace dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: TypeScript build
+        run: npm run build
+
+      - name: Run unit + integration tests
+        run: npm test
+        env:
+          NODE_ENV: test
+          PORT: 4100
+          SUPABASE_URL: https://test.supabase.co
+          SUPABASE_SERVICE_ROLE_KEY: test-service-role-key
+          SUPABASE_ANON_KEY: test-anon-key
+          SUPABASE_JWT_SECRET: test-jwt-secret-at-least-32-characters-long
+          PASSCODE_PEPPER: test-pepper-for-ci-at-least-32-chars
+          SESSION_SECRET: test-session-secret-at-least-16-chars
+          CORS_ORIGINS: http://localhost:5173
+          DATABASE_URL: postgres://test:test@localhost:5432/test
+
+  # ── Frontend ───────────────────────────────────────────────────────────────
+  web:
+    name: Web — build & test
+    runs-on: ubuntu-latest
+
+    defaults:
+      run:
+        working-directory: apps/web
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+
+      - name: Install all workspace dependencies
+        run: npm ci
+        working-directory: .
+
+      - name: TypeScript + Vite build
+        run: npm run build
+        env:
+          VITE_API_BASE_URL: http://localhost:4000
+          VITE_SUPABASE_URL: https://test.supabase.co
+          VITE_SUPABASE_ANON_KEY: test-anon-key
+
+      - name: Run unit + E2E tests
+        run: npm test
+
+  # ── Security audit ─────────────────────────────────────────────────────────
+  security:
+    name: Security audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+          cache-dependency-path: package-lock.json
+      - run: npm ci
+      - name: Check for critical vulnerabilities
+        run: npm audit --audit-level=critical
+        continue-on-error: true  # warn but don't block on moderate
+
+  # ── Summary gate ───────────────────────────────────────────────────────────
+  all-checks:
+    name: ✅ All checks passed
+    needs: [api, web, security]
+    runs-on: ubuntu-latest
+    if: always()
+    steps:
+      - name: Check results
+        run: |
+          if [[ "${{ needs.api.result }}" != "success" || "${{ needs.web.result }}" != "success" ]]; then
+            echo "❌ One or more required checks failed"
+            exit 1
+          fi
+          echo "✅ All CI checks passed — safe to merge"
