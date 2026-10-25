@@ -101,11 +101,15 @@ export function SelectTeamPage() {
     ])
       .then(([teamsRes, histRes]) => {
         setTeams(teamsRes.teams);
-        setTodayHistory(histRes.rows);
+        const userTeamIds = new Set(teamsRes.teams.map((t) => t.id));
+        const filtered = me?.isOwner
+          ? histRes.rows
+          : histRes.rows.filter((r) => userTeamIds.has(r.team_id));
+        setTodayHistory(filtered);
       })
       .catch(() => setError('Could not load your data. Please try again.'))
       .finally(() => setLoading(false));
-  }, [today]);
+  }, [today, me?.isOwner]);
 
   const topStreak = teams.reduce((max, t) => Math.max(max, t.current_streak), 0);
   const topTeam = teams.reduce((best, t) => (t.current_streak > best.current_streak ? t : best), teams[0]);
@@ -223,9 +227,11 @@ export function SelectTeamPage() {
             <section>
               <div className="mb-4 flex items-center justify-between">
                 <h2 className="text-lg font-extrabold text-ink">Today&apos;s report status</h2>
-                <Link to="/history" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
-                  Full history →
-                </Link>
+                {me?.isOwner && (
+                  <Link to="/history" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
+                    Full history →
+                  </Link>
+                )}
               </div>
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
                 {teams.map((team) => {

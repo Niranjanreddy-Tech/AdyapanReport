@@ -27,6 +27,7 @@ export interface ReportHistoryRow {
 /** Full paginated history for one or all teams (with streak snapshot). */
 export async function getTeamHistory(opts: {
   teamId?: string;
+  teamIds?: string[];
   dateFrom?: string;
   dateTo?: string;
   reportType?: string;
@@ -43,6 +44,13 @@ export async function getTeamHistory(opts: {
   if (opts.teamId) {
     params.push(opts.teamId);
     where.push(`r.team_id = $${params.length}`);
+  } else if (opts.teamIds !== undefined) {
+    if (opts.teamIds.length === 0) {
+      where.push('1 = 0');
+    } else {
+      params.push(opts.teamIds);
+      where.push(`r.team_id = any($${params.length})`);
+    }
   }
   if (opts.dateFrom) {
     params.push(opts.dateFrom);

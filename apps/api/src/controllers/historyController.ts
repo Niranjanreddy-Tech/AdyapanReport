@@ -17,11 +17,25 @@ export async function getHistory(req: Request, res: Response) {
     page?: string;
     pageSize?: string;
   };
-  // Non-owner: can only see their own team's history
-  if (q.teamId) assertTeamAccess(req.principal!, q.teamId);
+  const isOwner = req.principal?.role === 'owner' || req.principal?.role === 'admin';
+
+  let filterTeamId = q.teamId;
+  let filterTeamIds: string[] | undefined = undefined;
+
+  if (isOwner) {
+    filterTeamId = q.teamId;
+  } else {
+    // Non-owner: CAN ONLY see their own team(s)
+    if (filterTeamId) {
+      assertTeamAccess(req.principal!, filterTeamId);
+    } else {
+      filterTeamIds = req.principal?.teamIds ?? [];
+    }
+  }
 
   const { rows, total } = await getTeamHistory({
-    teamId: q.teamId,
+    teamId: filterTeamId,
+    teamIds: filterTeamIds,
     dateFrom: q.dateFrom,
     dateTo: q.dateTo,
     reportType: q.reportType,
