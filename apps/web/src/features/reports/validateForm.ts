@@ -64,6 +64,11 @@ export function validateForm(
       if (typeof value === 'string' && cfg.maxLength && value.length > cfg.maxLength) {
         errors[q.field_key] = `${q.label} must be at most ${cfg.maxLength} characters`;
       }
+      // Name fields must contain letters only — no numbers allowed
+      const isNameField = q.field_key === 'your_name' || (q.label.toLowerCase().includes('name') && !q.field_key.includes('group'));
+      if (isNameField && typeof value === 'string' && /\d/.test(value)) {
+        errors[q.field_key] = `${q.label} must contain letters only (no numbers allowed)`;
+      }
     }
   }
 

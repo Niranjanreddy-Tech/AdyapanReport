@@ -100,50 +100,67 @@ export function AppNav({ variant = 'default' }: Props) {
         </Link>
 
         {/* ── Desktop nav links ─────────────────────────────────── */}
-        <div className="hidden items-center gap-1 md:flex">
-          {visibleLinks.map((l) => (
-            <Link
-              key={l.to}
-              to={l.to}
-              className={`rounded-xl px-3 py-1.5 text-sm transition ${
-                isActive(l.to) ? activePill : textBase
-              }`}
-            >
-              {l.label}
-            </Link>
-          ))}
-        </div>
+        {visibleLinks.length > 1 && (
+          <div className="hidden items-center gap-1 md:flex">
+            {visibleLinks.map((l) => (
+              <Link
+                key={l.to}
+                to={l.to}
+                className={`rounded-xl px-3 py-1.5 text-sm transition ${
+                  isActive(l.to) ? activePill : textBase
+                }`}
+              >
+                {l.label}
+              </Link>
+            ))}
+          </div>
+        )}
 
         {/* ── Desktop right controls ────────────────────────────── */}
         <div className="hidden items-center gap-2 md:flex">
           {me?.isOwner && <NotificationBell />}
           <button
             onClick={signOut}
-            className={`rounded-xl px-3 py-1.5 text-sm transition ${signOutColor}`}
+            className={`rounded-xl px-3 py-1.5 text-sm font-semibold transition ${signOutColor}`}
           >
             Sign out
           </button>
         </div>
 
-        {/* ── Mobile: bell + hamburger ──────────────────────────── */}
-        <div className="flex items-center gap-1 md:hidden">
-          {me?.isOwner && <NotificationBell />}
-          <button
-            onClick={() => setOpen((v) => !v)}
-            aria-label={open ? 'Close menu' : 'Open menu'}
-            aria-expanded={open}
-            className={`grid h-10 w-10 place-items-center rounded-xl transition hover:bg-white/10 ${hamburgerColor}`}
-          >
-            {open ? (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                <path d="M18 6L6 18M6 6l12 12" />
-              </svg>
-            ) : (
-              <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
-                <path d="M3 6h18M3 12h18M3 18h18" />
-              </svg>
-            )}
-          </button>
+        {/* ── Mobile: bell + hamburger (owner) or direct Sign out (member) ── */}
+        <div className="flex items-center gap-1.5 md:hidden">
+          {me?.isOwner ? (
+            <>
+              <NotificationBell />
+              <button
+                onClick={() => setOpen((v) => !v)}
+                aria-label={open ? 'Close menu' : 'Open menu'}
+                aria-expanded={open}
+                className={`grid h-10 w-10 place-items-center rounded-xl transition hover:bg-white/10 ${hamburgerColor}`}
+              >
+                {open ? (
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                    <path d="M18 6L6 18M6 6l12 12" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" aria-hidden>
+                    <path d="M3 6h18M3 12h18M3 18h18" />
+                  </svg>
+                )}
+              </button>
+            </>
+          ) : (
+            <button
+              onClick={signOut}
+              className={`rounded-xl px-3 py-1 text-xs font-semibold border transition ${
+                isDark
+                  ? 'border-white/15 text-white/80 hover:bg-white/10 hover:text-white'
+                  : 'border-beige-300 text-ink-soft hover:bg-beige-100 hover:text-ink'
+              }`}
+            >
+              Sign out
+            </button>
+          )}
         </div>
       </div>
 

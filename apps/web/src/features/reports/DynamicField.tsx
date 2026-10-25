@@ -43,18 +43,31 @@ export function DynamicField({ question: q, value, error, onChange }: Props) {
         return (
           <div className="relative">
             {q.question_type === 'currency' && (
-              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-ink-muted">₹</span>
+              <span className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 font-semibold text-ink-muted">₹</span>
             )}
             <input
               id={id}
               type="number"
               inputMode={q.question_type === 'integer' ? 'numeric' : 'decimal'}
               step={q.question_type === 'integer' ? 1 : 'any'}
-              min={q.validation_config?.min}
+              min={q.validation_config?.min ?? 0}
               max={q.validation_config?.max}
+              onKeyDown={(e) => {
+                if (['e', 'E', '+', '-'].includes(e.key)) {
+                  e.preventDefault();
+                }
+              }}
               className={`input-base ${q.question_type === 'currency' ? 'pl-8' : ''}`}
               value={value === null || value === undefined ? '' : String(value)}
-              onChange={(e) => set(e.target.value === '' ? null : Number(e.target.value))}
+              onChange={(e) => {
+                const val = e.target.value;
+                if (val === '') {
+                  set(null);
+                } else {
+                  const parsed = Number(val);
+                  set(Number.isNaN(parsed) ? null : parsed);
+                }
+              }}
             />
           </div>
         );
@@ -133,16 +146,37 @@ export function DynamicField({ question: q, value, error, onChange }: Props) {
         );
       }
       case 'short_text':
-      default:
+      default: {
+        const isNameField = q.field_key === 'your_name' || (q.label.toLowerCase().includes('name') && !q.field_key.includes('group'));
         return (
           <input
             id={id}
             type="text"
             className="input-base"
+            placeholder={isNameField ? 'Enter name (letters only)' : undefined}
             value={typeof value === 'string' ? value : ''}
-            onChange={(e) => set(e.target.value)}
+            onKeyDown={
+              isNameField
+                ? (e) => {
+                    // Block numeric keys (0-9)
+                    if (/^[0-9]$/.test(e.key)) {
+                      e.preventDefault();
+                    }
+                  }
+                : undefined
+            }
+            onChange={(e) => {
+              if (isNameField) {
+                // Strip out any digits that might be pasted
+                const clean = e.target.value.replace(/[0-9]/g, '');
+                set(clean);
+              } else {
+                set(e.target.value);
+              }
+            }}
           />
         );
+      }
     }
   }
 }

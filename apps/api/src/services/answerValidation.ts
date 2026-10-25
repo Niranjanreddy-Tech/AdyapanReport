@@ -55,6 +55,14 @@ export function validateAnswers(
             message: `${q.label} must be at most ${cfg.maxLength} characters`,
           });
         }
+        // Name fields must contain letters only — no numbers allowed
+        const isNameField = q.field_key === 'your_name' || (q.label.toLowerCase().includes('name') && !q.field_key.includes('group'));
+        if (isNameField && /\d/.test(value)) {
+          issues.push({
+            field: q.field_key,
+            message: `${q.label} must contain letters only (no numbers allowed)`,
+          });
+        }
         answers[q.field_key] = value;
         break;
       }
