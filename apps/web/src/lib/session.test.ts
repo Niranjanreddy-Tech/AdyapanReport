@@ -7,9 +7,10 @@ describe('session storage', () => {
   });
 
   it('saves and loads a session', () => {
-    saveSession({ token: 'abc123', isOwner: false });
+    saveSession({ isOwner: false, createdAt: Date.now() });
     const loaded = loadSession();
-    expect(loaded).toEqual({ token: 'abc123', isOwner: false });
+    expect(loaded).not.toBeNull();
+    expect(loaded?.isOwner).toBe(false);
   });
 
   it('returns null when nothing stored', () => {
@@ -17,27 +18,27 @@ describe('session storage', () => {
   });
 
   it('clears the session', () => {
-    saveSession({ token: 'xyz', isOwner: true });
+    saveSession({ isOwner: true, createdAt: Date.now() });
     clearSession();
     expect(loadSession()).toBeNull();
   });
 
   it('returns null on corrupted storage', () => {
-    sessionStorage.setItem('adyapan.session', 'not-valid-json{{{');
+    sessionStorage.setItem('adyapan.session.meta', 'not-valid-json{{{');
     expect(loadSession()).toBeNull();
   });
 
   it('persists owner flag correctly', () => {
-    saveSession({ token: 'owner-token', isOwner: true });
+    saveSession({ isOwner: true, createdAt: Date.now() });
     const loaded = loadSession();
     expect(loaded?.isOwner).toBe(true);
   });
 
   it('overwrites existing session on re-save', () => {
-    saveSession({ token: 'first', isOwner: false });
-    saveSession({ token: 'second', isOwner: true });
+    saveSession({ isOwner: false, createdAt: 1000 });
+    saveSession({ isOwner: true, createdAt: 2000 });
     const loaded = loadSession();
-    expect(loaded?.token).toBe('second');
     expect(loaded?.isOwner).toBe(true);
+    expect(loaded?.createdAt).toBe(2000);
   });
 });

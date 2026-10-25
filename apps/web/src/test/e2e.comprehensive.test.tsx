@@ -4,7 +4,7 @@
  * Tests the complete React rendering + routing + auth state pipeline.
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest';
-import { render, screen, waitFor, within } from '@testing-library/react';
+import { render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router-dom';
 import { AuthProvider } from '../features/authentication/AuthContext.js';
@@ -273,8 +273,8 @@ describe('Owner-only access guard', () => {
   it('redirects member from /dashboard to /teams', async () => {
     // Member session already set by login, tries to visit /dashboard
     sessionStorage.setItem(
-      'adyapan.session',
-      JSON.stringify({ token: 'tok', isOwner: false }),
+      'adyapan.session.meta',
+      JSON.stringify({ isOwner: false, createdAt: Date.now() }),
     );
     renderAt('/dashboard');
     await waitFor(() => screen.getAllByText('TEAM Harry').length > 0, { timeout: 3000 });
@@ -290,8 +290,8 @@ describe('Owner-only access guard', () => {
       isActive: true, teamIds: [], isOwner: true,
     });
     sessionStorage.setItem(
-      'adyapan.session',
-      JSON.stringify({ token: 'owner-tok', isOwner: true }),
+      'adyapan.session.meta',
+      JSON.stringify({ isOwner: true, createdAt: Date.now() }),
     );
 
     renderAt('/teams');
@@ -309,8 +309,8 @@ describe('Owner-only access guard', () => {
 describe('Choose report screen', () => {
   it('shows morning and EOD cards', async () => {
     sessionStorage.setItem(
-      'adyapan.session',
-      JSON.stringify({ token: 'tok', isOwner: false }),
+      'adyapan.session.meta',
+      JSON.stringify({ isOwner: false, createdAt: Date.now() }),
     );
     renderAt('/teams/team-1/choose');
     await waitFor(() => screen.getByText(/login \(morning\) report/i), { timeout: 3000 });
@@ -319,8 +319,8 @@ describe('Choose report screen', () => {
 
   it('shows "Choose a report" step label', async () => {
     sessionStorage.setItem(
-      'adyapan.session',
-      JSON.stringify({ token: 'tok', isOwner: false }),
+      'adyapan.session.meta',
+      JSON.stringify({ isOwner: false, createdAt: Date.now() }),
     );
     renderAt('/teams/team-1/choose');
     await waitFor(() => screen.getByText(/choose a report/i), { timeout: 3000 });
@@ -333,8 +333,8 @@ describe('Choose report screen', () => {
 describe('Report form', () => {
   beforeEach(() => {
     sessionStorage.setItem(
-      'adyapan.session',
-      JSON.stringify({ token: 'tok', isOwner: false }),
+      'adyapan.session.meta',
+      JSON.stringify({ isOwner: false, createdAt: Date.now() }),
     );
   });
 
@@ -407,14 +407,14 @@ describe('Report form', () => {
 // ─────────────────────────────────────────────────────────────────────────────
 describe('Report detail page', () => {
   it('renders report fields', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     renderAt('/reports/report-1');
     await waitFor(() => screen.getByText(/09:30 ist/i), { timeout: 3000 });
     expect(screen.getByText(/morning/i)).toBeInTheDocument();
   });
 
   it('shows print button', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     renderAt('/reports/report-1');
     await waitFor(() => screen.getByRole('button', { name: /print/i }), { timeout: 3000 });
   });
@@ -433,7 +433,7 @@ describe('Navigation and routing', () => {
   });
 
   it('authenticated wildcard redirects to /teams', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     renderAt('/unknown-page');
     await waitFor(() => screen.getByText(/select your team/i), { timeout: 3000 });
   });

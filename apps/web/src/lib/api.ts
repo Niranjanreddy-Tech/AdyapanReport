@@ -1,4 +1,4 @@
-import { clearSession, loadSession } from './session.js';
+import { clearSession } from './session.js';
 import type {
   AppNotification,
   CalendarDay,
@@ -33,16 +33,15 @@ export class ApiRequestError extends Error {
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
-  const session = loadSession();
   const headers = new Headers(init.headers);
   if (!headers.has('Content-Type') && init.body) {
     headers.set('Content-Type', 'application/json');
   }
-  if (session?.token) headers.set('x-team-session', session.token);
-
+  // credentials: 'include' sends the HttpOnly session cookie automatically.
+  // The token is never readable by JavaScript (XSS-safe).
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers });
+    res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
   } catch {
     throw new ApiRequestError(0, 'network_error', 'Cannot reach the server. Check your connection and try again.');
   }
@@ -77,6 +76,7 @@ export const api = {
       { method: 'POST', body: JSON.stringify({ passcode }) },
     ),
   me: () => request<Me>('/api/auth/me'),
+  signOut: () => request<{ ok: boolean }>('/api/auth/signout', { method: 'POST' }),
   updateProfile: (fullName: string) =>
     request<{ ok: boolean; fullName: string }>('/api/auth/profile', {
       method: 'PATCH',

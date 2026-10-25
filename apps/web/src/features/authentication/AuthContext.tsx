@@ -53,7 +53,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithPasscode = useCallback(
     async (passcode: string) => {
       const result = await api.exchangePasscode(passcode);
-      const stored: StoredSession = { token: result.session, isOwner: result.isOwner };
+      // Token is now in HttpOnly cookie — we only store metadata locally
+      const stored: StoredSession = { isOwner: result.isOwner, createdAt: Date.now() };
       saveSession(stored);
       setSession(stored);
       setLoading(true);
@@ -62,7 +63,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     [refreshMe],
   );
 
-  const signOut = useCallback(() => {
+  const signOut = useCallback(async () => {
+    try { await api.signOut(); } catch { /* ignore */ }
     clearSession();
     setSession(null);
     setMe(null);

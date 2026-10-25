@@ -18,7 +18,7 @@ import {
   teamIdParam,
 } from '../schemas/admin.js';
 
-import { getMe, postPasscodeExchange, patchProfile } from '../controllers/authController.js';
+import { getMe, postPasscodeExchange, patchProfile, postSignOut } from '../controllers/authController.js';
 import { getTeams, getTeamTemplates, patchTeam, postTeam, postTeamPasscode, getTeamPasscodes } from '../controllers/teamController.js';
 import { getHistory, getCalendar, getWeekly, getMonthly, getLeaderboard } from '../controllers/historyController.js';
 import { getNotifications, patchMarkRead } from '../controllers/notificationController.js';
@@ -51,6 +51,7 @@ router.post(
 );
 router.get('/auth/me', authenticate, requireAuth, asyncHandler(getMe));
 router.patch('/auth/profile', authenticate, requireAuth, validate({ body: patchProfileBody }), asyncHandler(patchProfile));
+router.post('/auth/signout', asyncHandler(postSignOut));
 
 // ---- Teams (authenticated) ----
 router.get('/teams', authenticate, requireAuth, asyncHandler(getTeams));
@@ -146,6 +147,12 @@ router.get('/dashboard/leaderboard', authenticate, requireOwnerAdmin, asyncHandl
 router.get('/dashboard/weekly', authenticate, requireOwnerAdmin, validate({ query: dashboardQuery }), asyncHandler(getWeekly));
 router.get('/dashboard/monthly', authenticate, requireOwnerAdmin, validate({ query: dashboardQuery }), asyncHandler(getMonthly));
 
+import { streamNotifications } from '../controllers/sseController.js';
+
 // ---- Notifications (owner/admin) ----
 router.get('/notifications', authenticate, requireOwnerAdmin, asyncHandler(getNotifications));
 router.patch('/notifications/mark-read', authenticate, requireOwnerAdmin, asyncHandler(patchMarkRead));
+// SSE stream — kept separate from asyncHandler because it never resolves
+router.get('/notifications/stream', authenticate, requireOwnerAdmin, (req, res) => {
+  void streamNotifications(req, res);
+});

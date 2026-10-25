@@ -43,7 +43,7 @@ describe('AuthProvider', () => {
   });
 
   it('restores session from sessionStorage on mount', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     const apiMod = await getApi();
     (apiMod.me as ReturnType<typeof vi.fn>).mockResolvedValue({
       userId: 'u1', role: 'member', fullName: 'Rupesh',
@@ -81,7 +81,7 @@ describe('AuthProvider', () => {
   });
 
   it('signOut clears session and me', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     const apiMod = await getApi();
     (apiMod.me as ReturnType<typeof vi.fn>).mockResolvedValue({
       userId: 'u1', role: 'member', fullName: 'Test',
@@ -100,11 +100,11 @@ describe('AuthProvider', () => {
     await act(async () => { btn.click(); });
 
     await waitFor(() => screen.getByText('no-session'));
-    expect(sessionStorage.getItem('adyapan.session')).toBeNull();
+    expect(sessionStorage.getItem('adyapan.session.meta')).toBeNull();
   });
 
   it('updateName updates me.fullName and calls API', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'tok', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     const apiMod = await getApi();
     (apiMod.me as ReturnType<typeof vi.fn>).mockResolvedValue({
       userId: 'u1', role: 'member', fullName: 'Old Name',
@@ -131,7 +131,7 @@ describe('AuthProvider', () => {
   });
 
   it('clears session when me() returns 401', async () => {
-    sessionStorage.setItem('adyapan.session', JSON.stringify({ token: 'expired', isOwner: false }));
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     const apiMod = await getApi();
     (apiMod.me as ReturnType<typeof vi.fn>).mockRejectedValue(
       new ApiRequestError(401, 'unauthorized', 'Expired'),
@@ -140,6 +140,6 @@ describe('AuthProvider', () => {
     render(<AuthProvider><TestConsumer /></AuthProvider>);
     await waitFor(() => expect(screen.queryByText('loading')).not.toBeInTheDocument());
     expect(screen.getByText('no-session')).toBeInTheDocument();
-    expect(sessionStorage.getItem('adyapan.session')).toBeNull();
+    expect(sessionStorage.getItem('adyapan.session.meta')).toBeNull();
   });
 });

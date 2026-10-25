@@ -1,11 +1,11 @@
 import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { Spinner } from '../components/Spinner.js';
 import { Alert } from '../components/Alert.js';
 import { StreakBadge } from '../components/StreakBadge.js';
 import { AppNav } from '../components/AppNav.js';
 import { InlineName } from '../components/InlineName.js';
+import { TeamCardSkeleton, HeroStatSkeleton } from '../components/Skeleton.js';
 import { useAuth } from '../features/authentication/AuthContext.js';
 import { kolkataToday, formatDate } from '../lib/date.js';
 import type { ReportHistoryRow, TeamWithStreak } from '../types/index.js';
@@ -171,16 +171,27 @@ export function SelectTeamPage() {
 
           {/* today's summary bar */}
           <div className="grid grid-cols-2 gap-3 pb-6 sm:grid-cols-4">
-            <SummaryTile label="Teams active" value={`${submittedToday.size} / ${teams.length}`} icon="👥" />
-            <SummaryTile label="Reports today" value={`${totalDone} / ${totalExpected}`} icon="📋" />
-            <SummaryTile label="Top streak 🔥" value={topStreak > 0 ? `${topStreak} days` : '—'} sub={topTeam?.name} icon="🔥" />
-            <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-              <ProgressRing pct={completionPct} />
-              <div>
-                <p className="text-xs font-semibold text-white/50">Completion</p>
-                <p className="text-xl font-extrabold text-white">{completionPct}%</p>
-              </div>
-            </div>
+            {loading ? (
+              <>
+                <HeroStatSkeleton />
+                <HeroStatSkeleton />
+                <HeroStatSkeleton />
+                <HeroStatSkeleton />
+              </>
+            ) : (
+              <>
+                <SummaryTile label="Teams active" value={`${submittedToday.size} / ${teams.length}`} icon="👥" />
+                <SummaryTile label="Reports today" value={`${totalDone} / ${totalExpected}`} icon="📋" />
+                <SummaryTile label="Top streak 🔥" value={topStreak > 0 ? `${topStreak} days` : '—'} sub={topTeam?.name} icon="🔥" />
+                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
+                  <ProgressRing pct={completionPct} />
+                  <div>
+                    <p className="text-xs font-semibold text-white/50">Completion</p>
+                    <p className="text-xl font-extrabold text-white">{completionPct}%</p>
+                  </div>
+                </div>
+              </>
+            )}
           </div>
         </div>
       </div>
@@ -189,7 +200,23 @@ export function SelectTeamPage() {
       <main className="mx-auto max-w-5xl px-4 py-8 space-y-8">
         {error && <Alert tone="error">{error}</Alert>}
         {loading ? (
-          <Spinner label="Loading your dashboard…" />
+          <div className="space-y-8">
+            <section>
+              <div className="mb-4 flex items-center justify-between">
+                <div className="h-6 w-48 animate-pulse rounded-lg bg-beige-200" />
+                <div className="h-4 w-24 animate-pulse rounded-lg bg-beige-200" />
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 6 }).map((_, i) => <TeamCardSkeleton key={i} />)}
+              </div>
+            </section>
+            <section>
+              <div className="mb-4 h-6 w-56 animate-pulse rounded-lg bg-beige-200" />
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                {Array.from({ length: 3 }).map((_, i) => <TeamCardSkeleton key={i} />)}
+              </div>
+            </section>
+          </div>
         ) : (
           <>
             {/* Today's report status per team */}

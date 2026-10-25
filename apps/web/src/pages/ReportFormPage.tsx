@@ -2,12 +2,12 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiRequestError } from '../lib/api.js';
 import { PageShell } from '../components/PageShell.js';
-import { Spinner } from '../components/Spinner.js';
 import { Alert } from '../components/Alert.js';
 import { Button } from '../components/Button.js';
 import { Field } from '../components/Field.js';
 import { DynamicField } from '../features/reports/DynamicField.js';
 import { validateForm, type FieldErrors } from '../features/reports/validateForm.js';
+import { FieldSkeleton } from '../components/Skeleton.js';
 import { kolkataToday } from '../lib/date.js';
 import type { AnswerValue, ReportTemplate } from '../types/index.js';
 
@@ -125,7 +125,12 @@ export function ReportFormPage() {
       </Link>
 
       {loading ? (
-        <Spinner label="Loading form…" />
+        <div className="mt-4 overflow-hidden rounded-2xl border border-beige-200 bg-card shadow-card">
+          <div className="h-24 animate-pulse rounded-t-2xl bg-brand-300/60" />
+          <div className="space-y-5 px-6 py-6">
+            {Array.from({ length: 5 }).map((_, i) => <FieldSkeleton key={i} />)}
+          </div>
+        </div>
       ) : loadError ? (
         <Alert tone="error" className="mt-6">{loadError}</Alert>
       ) : template ? (

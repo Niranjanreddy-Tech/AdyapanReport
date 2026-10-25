@@ -2,12 +2,27 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
 import compression from 'compression';
+import cookieParser from 'cookie-parser';
 import { pinoHttp } from 'pino-http';
 import { corsOrigins, isProd } from './config/env.js';
 import { logger } from './lib/logger.js';
 import { apiLimiter } from './middleware/rateLimit.js';
 import { errorHandler, notFoundHandler } from './middleware/error.js';
 import { router } from './routes/index.js';
+
+/** Cookie name for the HttpOnly session token */
+export const SESSION_COOKIE = 'adyapan_session';
+
+/** Cookie options — HttpOnly, SameSite=Strict (CSRF-safe), Secure in prod */
+export function cookieOptions() {
+  return {
+    httpOnly: true,
+    sameSite: 'strict' as const,
+    secure: isProd,
+    maxAge: 8 * 60 * 60 * 1000, // 8h — matches JWT TTL
+    path: '/',
+  };
+}
 
 export function createApp(): Express {
   const app = express();
@@ -19,8 +34,8 @@ export function createApp(): Express {
     contentSecurityPolicy: {
       directives: {
         defaultSrc:     ["'self'"],
-        scriptSrc:      ["'self'"],
-        styleSrc:       ["'self'", "'unsafe-inline'"],  // needed for Tailwind inline styles
+        scriptSrc:      ["'self'", 'https://unpkg.com'],
+        styleSrc:       ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
         imgSrc:         ["'self'", 'data:'],
         fontSrc:        ["'self'", 'https://fonts.gstatic.com'],
         connectSrc:     ["'self'"],
@@ -45,9 +60,11 @@ export function createApp(): Express {
       credentials: true,
       methods: ['GET', 'POST', 'PATCH', 'DELETE', 'OPTIONS'],
       allowedHeaders: ['Content-Type', 'Authorization', 'x-team-session'],
+      exposedHeaders: ['Set-Cookie'],
     }),
   );
   app.use(compression());
+  app.use(cookieParser());
   app.use(express.json({ limit: '1mb' }));
   app.use(pinoHttp({ logger }));
 
@@ -57,6 +74,38 @@ export function createApp(): Express {
   });
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
+  });
+
+  // OpenAPI spec + Swagger UI (unauthenticated — spec is public)
+  app.get('/api/docs/openapi.json', (_req, res) => {
+    import('./lib/openapi.js').then(({ openApiSpec }) => res.json(openApiSpec));
+  });
+  app.get('/api/docs', (_req, res) => {
+    res.setHeader('Content-Type', 'text/html');
+    res.send(`<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8"/>
+  <title>Adyapan Reports API Docs</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <link rel="stylesheet" href="https://unpkg.com/swagger-ui-dist@5/swagger-ui.css"/>
+</head>
+<body>
+  <div id="swagger-ui"></div>
+  <script src="https://unpkg.com/swagger-ui-dist@5/swagger-ui-bundle.js"></script>
+  <script>
+    SwaggerUIBundle({
+      url: '/api/docs/openapi.json',
+      dom_id: '#swagger-ui',
+      presets: [SwaggerUIBundle.presets.apis, SwaggerUIBundle.SwaggerUIStandalonePreset],
+      layout: 'BaseLayout',
+      deepLinking: true,
+      tryItOutEnabled: true,
+      withCredentials: true,
+    });
+  </script>
+</body>
+</html>`);
   });
 
   app.use('/api', apiLimiter, router);

@@ -1,18 +1,28 @@
 import type { Request, Response } from 'express';
 import { exchangePasscode } from '../services/passcodeService.js';
+import { SESSION_COOKIE, cookieOptions } from '../app.js';
 import type { PasscodeExchangeBody } from '../schemas/auth.js';
 
 export async function postPasscodeExchange(req: Request, res: Response) {
   const { passcode } = req.body as PasscodeExchangeBody;
-  // Extract real IP (trust proxy is set to 1 in app.ts)
   const ip = (req.ip ?? req.socket.remoteAddress ?? 'unknown').replace(/^::ffff:/, '');
   const result = await exchangePasscode(passcode, ip);
+
+  // Set HttpOnly cookie — inaccessible to JavaScript (XSS-safe)
+  res.cookie(SESSION_COOKIE, result.session, cookieOptions());
+
   res.json({
-    session: result.session,
+    session: result.session,   // also returned in body for clients that prefer header auth
     role: result.role,
     teamIds: result.teamIds,
     isOwner: result.isOwner,
   });
+}
+
+export async function postSignOut(_req: Request, res: Response) {
+  // Clear the cookie by setting maxAge=0
+  res.clearCookie(SESSION_COOKIE, { path: '/' });
+  res.json({ ok: true });
 }
 
 export async function getMe(req: Request, res: Response) {
@@ -28,7 +38,6 @@ export async function getMe(req: Request, res: Response) {
 }
 
 export async function patchProfile(req: Request, res: Response) {
-  // Body already validated by Zod (patchProfileBody schema)
   const { fullName } = req.body as { fullName: string };
   await import('../lib/db.js').then(({ query }) =>
     query('update profiles set full_name = $1, updated_at = now() where id = $2', [

@@ -1,14 +1,13 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
-import { loadSession } from '../lib/session.js';
-import { Spinner } from '../components/Spinner.js';
 import { Alert } from '../components/Alert.js';
 import { Button } from '../components/Button.js';
 import { EmptyState } from '../components/EmptyState.js';
 import { BarChart } from '../components/charts/BarChart.js';
 import { LineChart } from '../components/charts/LineChart.js';
 import { LateBadge } from '../components/StreakBadge.js';
+import { MetricTileSkeleton, TableRowSkeleton } from '../components/Skeleton.js';
 import { InlineName } from '../components/InlineName.js';
 import { AppNav } from '../components/AppNav.js';
 import { useAuth } from '../features/authentication/AuthContext.js';
@@ -115,7 +114,6 @@ export function DashboardPage() {
   }, [load]);
 
   function exportCsv() {
-    const session = loadSession();
     const url = api.exportUrl({
       dateFrom,
       dateTo,
@@ -123,7 +121,8 @@ export function DashboardPage() {
       reportType: reportType || undefined,
       status: status || undefined,
     });
-    fetch(url, { headers: session?.token ? { 'x-team-session': session.token } : {} })
+    // Cookie is sent automatically via credentials: 'include'
+    fetch(url, { credentials: 'include' })
       .then((r) => r.blob())
       .then((blob) => {
         const href = URL.createObjectURL(blob);
@@ -204,7 +203,23 @@ export function DashboardPage() {
         {error && <Alert tone="error" className="mt-6">{error}</Alert>}
 
         {loading && !analytics ? (
-          <Spinner label="Loading dashboard…" />
+          <div className="mt-6 space-y-6">
+            {/* Metric tile skeletons */}
+            <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
+              {Array.from({ length: 4 }).map((_, i) => <MetricTileSkeleton key={i} />)}
+            </div>
+            {/* Table skeleton */}
+            <div className="card overflow-hidden">
+              <div className="border-b border-beige-200 px-5 py-4">
+                <div className="h-5 w-32 animate-pulse rounded bg-beige-200" />
+              </div>
+              <table className="w-full">
+                <tbody>
+                  {Array.from({ length: 5 }).map((_, i) => <TableRowSkeleton key={i} />)}
+                </tbody>
+              </table>
+            </div>
+          </div>
         ) : analytics ? (
           <div className="mt-6 space-y-6 pb-16">
           {/* Morning not submitted panel */}

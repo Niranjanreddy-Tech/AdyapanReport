@@ -5,6 +5,7 @@ import { forbidden, unauthorized } from '../lib/errors.js';
 import { supabaseAdmin } from '../lib/supabase.js';
 import { query } from '../lib/db.js';
 import { verifyTeamSession } from '../lib/sessionToken.js';
+import { SESSION_COOKIE } from '../app.js';
 import type { AppRole, AuthPrincipal } from '../types/domain.js';
 
 function bearer(req: Request): string | null {
@@ -56,11 +57,14 @@ export async function authenticate(
   next: NextFunction,
 ): Promise<void> {
   try {
-    const teamSession = req.headers['x-team-session'];
-    if (typeof teamSession === 'string' && teamSession.length > 0) {
-      const claims = verifyTeamSession(teamSession);
+    // Priority: 1. HttpOnly cookie, 2. x-team-session header, 3. Bearer token
+    const cookieToken = (req.cookies as Record<string, string>)?.[SESSION_COOKIE];
+    const headerToken = req.headers['x-team-session'];
+    const teamSessionToken = cookieToken ?? (typeof headerToken === 'string' ? headerToken : null);
+
+    if (teamSessionToken && teamSessionToken.length > 0) {
+      const claims = verifyTeamSession(teamSessionToken);
       const principal = await buildPrincipalFromProfile(claims.sub);
-      // Session may grant explicit team ids beyond memberships
       principal.teamIds = Array.from(new Set([...principal.teamIds, ...claims.teamIds]));
       req.principal = principal;
       return next();

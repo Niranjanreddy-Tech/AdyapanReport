@@ -1,5 +1,6 @@
 import { query } from '../lib/db.js';
 import { logger } from '../lib/logger.js';
+import { broadcastNotification, broadcastUnreadCount } from '../controllers/sseController.js';
 import { kolkataBusinessDate } from '../lib/datetime.js';
 
 export interface Notification {
@@ -23,11 +24,16 @@ export async function createNotification(params: {
   body?: string;
 }): Promise<void> {
   try {
-    await query(
+    const rows = await query<{ id: string; team_id: string | null; type: string; title: string; body: string | null; is_read: boolean; created_at: string }>(
       `insert into notifications (team_id, report_id, type, title, body)
-       values ($1, $2, $3, $4, $5)`,
+       values ($1, $2, $3, $4, $5) returning *`,
       [params.teamId, params.reportId ?? null, params.type, params.title, params.body ?? null],
     );
+    // Broadcast to connected SSE clients immediately
+    if (rows[0]) {
+      broadcastNotification(rows[0] as Record<string, unknown>);
+      void broadcastUnreadCount();
+    }
   } catch (err) {
     logger.warn({ err }, 'failed to create notification');
   }
