@@ -74,6 +74,11 @@ export function createApp(): Express {
   app.use(express.json({ limit: '1mb' }));
   app.use(pinoHttp({ logger }));
 
+  // Root redirect — visiting the API URL directly goes to docs
+  app.get('/', (_req, res) => {
+    res.redirect('/api/docs');
+  });
+
   // Health check (unauthenticated)
   app.get('/health', (_req, res) => {
     res.json({ status: 'ok', timestamp: new Date().toISOString() });
