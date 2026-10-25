@@ -33,18 +33,24 @@ export function createApp(): Express {
   app.use(helmet({
     contentSecurityPolicy: {
       directives: {
-        defaultSrc:     ["'self'"],
+        defaultSrc:     ["'none'"],
+        // API serves JSON only — no scripts, styles, images or connections
+        // to restrict. The only CSP needed is to prevent the /api/docs
+        // Swagger UI from being framed (frameAncestors).
+        frameAncestors: ["'none'"],
+        objectSrc:      ["'none'"],
+        // Swagger UI at /api/docs loads from unpkg CDN
         scriptSrc:      ["'self'", 'https://unpkg.com'],
         styleSrc:       ["'self'", "'unsafe-inline'", 'https://unpkg.com'],
+        // Allow connections from any origin (this is a public API)
+        connectSrc:     ["'self'", '*'],
         imgSrc:         ["'self'", 'data:'],
-        fontSrc:        ["'self'", 'https://fonts.gstatic.com'],
-        connectSrc:     ["'self'"],
-        objectSrc:      ["'none'"],
-        frameAncestors: ["'none'"],
         upgradeInsecureRequests: isProd ? [] : null,
       },
     },
-    crossOriginEmbedderPolicy: false, // relaxed — API serves JSON not pages
+    crossOriginEmbedderPolicy: false,
+    crossOriginOpenerPolicy: false,
+    crossOriginResourcePolicy: false,
   }));
   app.use(
     cors({
