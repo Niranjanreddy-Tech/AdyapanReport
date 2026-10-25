@@ -7,6 +7,7 @@ import { EmptyState } from '../components/EmptyState.js';
 import { BarChart } from '../components/charts/BarChart.js';
 import { LineChart } from '../components/charts/LineChart.js';
 import { LateBadge } from '../components/StreakBadge.js';
+import { Pagination as PaginationControl } from '../components/Pagination.js';
 import { MetricTileSkeleton, TableRowSkeleton } from '../components/Skeleton.js';
 import { InlineName } from '../components/InlineName.js';
 import { AppNav } from '../components/AppNav.js';
@@ -14,7 +15,7 @@ import { useAuth } from '../features/authentication/AuthContext.js';
 import { kolkataToday, formatDate } from '../lib/date.js';
 import type {
   DashboardAnalytics,
-  Pagination,
+  Pagination as PaginationType,
   Report,
   Team,
 } from '../types/index.js';
@@ -71,7 +72,7 @@ export function DashboardPage() {
   const [analytics, setAnalytics] = useState<DashboardAnalytics | null>(null);
   const [teams, setTeams] = useState<Team[]>([]);
   const [reports, setReports] = useState<Report[]>([]);
-  const [pagination, setPagination] = useState<Pagination | null>(null);
+  const [pagination, setPagination] = useState<PaginationType | null>(null);
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -235,16 +236,16 @@ export function DashboardPage() {
             <p className="text-sm text-ink-muted">Vertical-wise morning attendance</p>
             <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {analytics.attendanceByVertical.map((v) => (
-                <div key={v.vertical} className="rounded-xl border border-beige-200 bg-paper/40 px-4 py-3">
+                <div key={v.vertical} className="rounded-xl border border-beige-200 bg-paper/60 px-4 py-3 shadow-xs">
                   <p className="text-sm font-bold text-ink">{v.vertical}</p>
-                  <div className="mt-2 flex gap-4">
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wide text-ink-muted">Present</p>
-                      <p className="text-lg font-extrabold text-ink">{v.present}</p>
+                  <div className="mt-2.5 grid grid-cols-2 gap-2">
+                    <div className="rounded-lg bg-emerald-50 border border-emerald-200/80 px-2 py-1">
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-emerald-800">Present</p>
+                      <p className="text-lg font-black text-emerald-700">{v.present}</p>
                     </div>
-                    <div>
-                      <p className="text-[11px] uppercase tracking-wide text-ink-muted">Absent</p>
-                      <p className={`text-lg font-extrabold ${v.absent > 0 ? 'text-red-600' : 'text-ink'}`}>{v.absent}</p>
+                    <div className={`rounded-lg px-2 py-1 ${v.absent > 0 ? 'bg-rose-50 border border-rose-300' : 'bg-paper border border-beige-200'}`}>
+                      <p className={`text-[10px] font-bold uppercase tracking-wider ${v.absent > 0 ? 'text-rose-800' : 'text-ink-muted'}`}>Absent</p>
+                      <p className={`text-lg font-black ${v.absent > 0 ? 'text-rose-600' : 'text-ink'}`}>{v.absent}</p>
                     </div>
                   </div>
                 </div>
@@ -335,16 +336,25 @@ export function DashboardPage() {
               {analytics.statusCards.map((c) => (
                 <section key={c.teamName} className="card p-5">
                   <h3 className="text-base font-bold text-ink">{c.vertical}</h3>
-                  <div className="mt-3 inline-block rounded-xl bg-paper px-4 py-3">
-                    <p className="text-[11px] uppercase tracking-wide text-ink-muted">Status</p>
-                    <p className={`text-sm font-bold ${c.status === 'Submitted' ? 'text-green-700' : 'text-ink'}`}>{c.status}</p>
+                  <div className="mt-3">
+                    {c.status === 'Submitted' ? (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-1 text-xs font-bold text-emerald-800 shadow-xs">
+                        <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+                        ✓ Submitted
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-3 py-1 text-xs font-bold text-rose-800 shadow-xs">
+                        <span className="h-2 w-2 rounded-full bg-rose-500" />
+                        ✕ Not Submitted
+                      </span>
+                    )}
                   </div>
                 </section>
               ))}
               {analytics.missing.eod.length > 0 && (
                 <NotSubmittedPanel
                   compact
-                  title="Not submitted yet"
+                  title="EOD Report Not Submitted"
                   teams={analytics.missing.eod.map((m) => m.teamName)}
                 />
               )}
@@ -366,7 +376,15 @@ export function DashboardPage() {
                   p.teamName,
                   p.target,
                   p.payments,
-                  p.targetMet ? '✓ Met' : 'Below',
+                  p.targetMet ? (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                      ✓ Target Met
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
+                      ✕ Below Target
+                    </span>
+                  ),
                 ])}
               emptyText="No reports submitted yet."
             />
@@ -452,11 +470,23 @@ export function DashboardPage() {
                           <div className="text-xs text-ink-muted">{r.submitted_at_ist ? `${r.submitted_at_ist} IST` : ''}</div>
                         </td>
                         <td className="px-5 py-3">
-                          <div className="flex flex-wrap gap-1.5">
+                          <div className="flex flex-wrap items-center gap-1.5">
                             {r.late_flag && <LateBadge />}
-                            <span className="rounded-full bg-beige-200 px-2.5 py-0.5 text-xs font-semibold text-ink-soft">
-                              {r.status}{r.revision_number > 0 ? ` · rev ${r.revision_number}` : ''}
-                            </span>
+                            {r.status === 'submitted' ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                ✓ Submitted
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800">
+                                {r.status}
+                              </span>
+                            )}
+                            {r.revision_number > 0 && (
+                              <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-800">
+                                rev {r.revision_number}
+                              </span>
+                            )}
                           </div>
                         </td>
                         <td className="px-5 py-3 text-right">
@@ -470,16 +500,15 @@ export function DashboardPage() {
                 </table>
               </div>
             )}
-            {pagination && pagination.totalPages > 1 && (
-              <div className="flex items-center justify-between border-t border-beige-200 px-5 py-3 text-sm">
-                <span className="text-ink-muted">
-                  Page {pagination.page} of {pagination.totalPages} · {pagination.total} reports
-                </span>
-                <div className="flex gap-2">
-                  <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
-                  <Button variant="outline" disabled={page >= pagination.totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-                </div>
-              </div>
+            {pagination && (
+              <PaginationControl
+                currentPage={page}
+                totalPages={pagination.totalPages}
+                totalItems={pagination.total}
+                pageSize={10}
+                onPageChange={setPage}
+                itemLabel="reports"
+              />
             )}
           </section>
         </div>
@@ -494,17 +523,42 @@ export function DashboardPage() {
 function NotSubmittedPanel({ title, subtitle, teams, compact }: { title: string; subtitle?: string; teams: string[]; compact?: boolean }) {
   if (teams.length === 0 && !compact) return null;
   return (
-    <section className="rounded-2xl border border-red-200 bg-red-50/70 p-5">
-      <h2 className="text-lg font-bold text-red-700">{title}</h2>
-      {subtitle && <p className="text-sm text-red-700/70">{subtitle}</p>}
+    <section className="rounded-2xl border-2 border-rose-300 bg-rose-50/90 p-5 shadow-xs">
+      <div className="flex items-center justify-between gap-3">
+        <div>
+          <h2 className="text-lg font-extrabold text-rose-900 flex items-center gap-2">
+            <span className="flex h-3 w-3 rounded-full bg-rose-500 animate-pulse" />
+            {title}
+          </h2>
+          {subtitle && <p className="text-sm font-medium text-rose-800/80 mt-0.5">{subtitle}</p>}
+        </div>
+        {teams.length > 0 && (
+          <span className="rounded-full bg-rose-200 border border-rose-300 px-3 py-1 text-xs font-bold text-rose-900 shrink-0">
+            {teams.length} Missing
+          </span>
+        )}
+      </div>
       {teams.length === 0 ? (
-        <p className="mt-3 text-sm text-red-700/80">All caught up 🎉</p>
+        <p className="mt-3 text-sm font-semibold text-emerald-800 bg-emerald-100/70 border border-emerald-300 rounded-xl px-4 py-2.5">
+          ✓ All teams have submitted! Excellent compliance 🎉
+        </p>
       ) : compact ? (
-        <p className="mt-3 text-sm text-red-700/90">{teams.join(', ')}</p>
+        <div className="mt-3 flex flex-wrap gap-1.5">
+          {teams.map((t) => (
+            <span key={t} className="inline-flex items-center gap-1 rounded-lg border border-rose-300 bg-white px-2.5 py-1 text-xs font-bold text-rose-800 shadow-xs">
+              ✕ {t}
+            </span>
+          ))}
+        </div>
       ) : (
         <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {teams.map((t) => (
-            <div key={t} className="rounded-xl border border-red-200 bg-white px-4 py-3 text-sm font-medium text-ink">{t}</div>
+            <div key={t} className="flex items-center justify-between rounded-xl border border-rose-200 bg-white px-4 py-3 shadow-xs">
+              <span className="text-sm font-bold text-ink">{t}</span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-rose-100 px-2 py-0.5 text-[11px] font-bold text-rose-700">
+                ✕ Pending
+              </span>
+            </div>
           ))}
         </div>
       )}
@@ -569,9 +623,9 @@ function DataTable({
   className,
 }: {
   head: string[];
-  rows: (string | number)[][];
+  rows: (React.ReactNode)[][];
   emptyText: string;
-  total?: (string | number)[];
+  total?: (React.ReactNode)[];
   className?: string;
 }) {
   return (

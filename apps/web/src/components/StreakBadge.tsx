@@ -51,12 +51,75 @@ export function LateBadge({ className }: { className?: string }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center gap-1 rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-bold text-amber-700',
+        'inline-flex items-center gap-1 rounded-full bg-amber-100 border border-amber-300 px-2.5 py-0.5 text-xs font-bold text-amber-800 shadow-sm',
         className,
       )}
-      title="Submitted after 11:45 AM IST"
+      title="Submitted after 11:45 AM deadline"
     >
       ⚠️ Late
     </span>
   );
 }
+
+/** Colorful status badge for submission state: submitted (green), not submitted (red), partial/pending (amber) */
+export function StatusPill({
+  status,
+  label,
+  className = '',
+}: {
+  status: 'submitted' | 'not_submitted' | 'pending' | 'revised';
+  label?: string;
+  className?: string;
+}) {
+  switch (status) {
+    case 'submitted':
+      return (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-0.5 text-xs font-bold text-emerald-800 shadow-xs',
+            className
+          )}
+        >
+          <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+          {label ?? 'Submitted'}
+        </span>
+      );
+    case 'not_submitted':
+      return (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800 shadow-xs',
+            className
+          )}
+        >
+          <span className="h-2 w-2 rounded-full bg-rose-500" />
+          {label ?? 'Not Submitted'}
+        </span>
+      );
+    case 'pending':
+      return (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-2.5 py-0.5 text-xs font-bold text-amber-800 shadow-xs',
+            className
+          )}
+        >
+          <span className="h-2 w-2 rounded-full bg-amber-500" />
+          {label ?? 'Pending'}
+        </span>
+      );
+    case 'revised':
+      return (
+        <span
+          className={cn(
+            'inline-flex items-center gap-1.5 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-800 shadow-xs',
+            className
+          )}
+        >
+          <span className="h-2 w-2 rounded-full bg-sky-500" />
+          {label ?? 'Revised'}
+        </span>
+      );
+  }
+}
+

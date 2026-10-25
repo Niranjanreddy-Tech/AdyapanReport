@@ -5,6 +5,7 @@ import { PageShell } from '../components/PageShell.js';
 import { Spinner } from '../components/Spinner.js';
 import { Alert } from '../components/Alert.js';
 import { Button } from '../components/Button.js';
+import { Pagination } from '../components/Pagination.js';
 import { StreakBadge, LateBadge } from '../components/StreakBadge.js';
 import { kolkataToday, formatDate, formatDateTime } from '../lib/date.js';
 import type { CalendarDay, ReportHistoryRow, TeamWithStreak } from '../types/index.js';
@@ -17,27 +18,39 @@ function CalendarHeatmap({ days }: { days: CalendarDay[] }) {
         {days.map((d) => {
           const color = d.both
             ? d.late
-              ? 'bg-amber-400'
-              : 'bg-brand-500'
+              ? 'bg-amber-400 text-amber-950 font-bold'
+              : 'bg-emerald-500 text-white font-bold'
             : d.morning || d.eod
-            ? 'bg-brand-200'
-            : 'bg-beige-200';
+            ? 'bg-amber-200 text-amber-900'
+            : 'bg-rose-100 border border-rose-300 text-rose-700';
           return (
             <div
               key={d.date}
-              className={`h-7 w-7 rounded-md ${color} flex items-center justify-center`}
-              title={`${d.date}${d.both ? ' ✅' : d.morning ? ' 🌅' : d.eod ? ' 🌇' : ' ○'}${d.late ? ' ⚠️' : ''}`}
+              className={`h-7 w-7 rounded-md ${color} flex items-center justify-center text-xs`}
+              title={`${d.date}${d.both ? ' ✅' : d.morning ? ' 🌅' : d.eod ? ' 🌇' : ' ✕ Missed'}${d.late ? ' ⚠️' : ''}`}
             >
-              {d.late && d.both && <span className="text-[10px] text-amber-800">!</span>}
+              {d.late && d.both ? '!' : !d.both && !d.morning && !d.eod ? '✕' : ''}
             </div>
           );
         })}
       </div>
-      <div className="mt-2 flex flex-wrap gap-3 text-xs text-ink-muted">
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-brand-500 inline-block" />Full day</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-amber-400 inline-block" />Full day (late)</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-brand-200 inline-block" />Partial</span>
-        <span className="flex items-center gap-1.5"><span className="h-3 w-3 rounded bg-beige-200 inline-block" />Missed</span>
+      <div className="mt-3 flex flex-wrap gap-3 text-xs text-ink-muted">
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded bg-emerald-500 inline-block" />
+          <strong className="text-emerald-800">Full day (✓)</strong>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded bg-amber-400 inline-block" />
+          <strong className="text-amber-800">Full day (late)</strong>
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded bg-amber-200 inline-block" />
+          Partial
+        </span>
+        <span className="flex items-center gap-1.5">
+          <span className="h-3 w-3 rounded bg-rose-100 border border-rose-300 inline-block" />
+          <strong className="text-rose-700">Missed (✕)</strong>
+        </span>
       </div>
     </div>
   );
@@ -46,31 +59,42 @@ function CalendarHeatmap({ days }: { days: CalendarDay[] }) {
 /* ── History row ───────────────────────────────────────────────────────── */
 function HistoryRow({ r, navigate }: { r: ReportHistoryRow; navigate: (p: string) => void }) {
   return (
-    <tr className="hover:bg-paper/60 cursor-pointer" onClick={() => navigate(`/reports/${r.id}`)}>
+    <tr className="hover:bg-paper/60 cursor-pointer transition" onClick={() => navigate(`/reports/${r.id}`)}>
       <td className="px-4 py-3">
         <p className="text-sm font-semibold text-ink">{r.team_name}</p>
         <p className="text-xs text-ink-muted">{r.submitter_name ?? '—'}</p>
       </td>
       <td className="px-4 py-3">
-        <span className={`rounded-full px-2.5 py-0.5 text-xs font-semibold ${r.report_type === 'morning' ? 'bg-amber-100 text-amber-700' : 'bg-brand-100 text-brand-700'}`}>
+        <span
+          className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-0.5 text-xs font-bold ${
+            r.report_type === 'morning'
+              ? 'border-amber-300 bg-amber-50 text-amber-800'
+              : 'border-brand-300 bg-brand-50 text-brand-800'
+          }`}
+        >
           {r.report_type === 'morning' ? '🌅 Morning' : '🌇 EOD'}
         </span>
       </td>
       <td className="px-4 py-3">
-        <p className="text-sm text-ink">{formatDate(r.reporting_date)}</p>
+        <p className="text-sm font-medium text-ink">{formatDate(r.reporting_date)}</p>
         <p className="text-xs text-ink-muted">{r.submitted_at_ist ? `${r.submitted_at_ist} IST` : formatDateTime(r.submitted_at)}</p>
       </td>
       <td className="px-4 py-3">
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+            ✓ Submitted
+          </span>
           {r.late_flag && <LateBadge />}
           <StreakBadge streak={r.current_streak} size="sm" />
           {r.revision_number > 0 && (
-            <span className="rounded-full bg-beige-200 px-2 py-0.5 text-[11px] font-semibold text-ink-soft">rev {r.revision_number}</span>
+            <span className="rounded-full border border-sky-300 bg-sky-50 px-2 py-0.5 text-[11px] font-bold text-sky-800">
+              rev {r.revision_number}
+            </span>
           )}
         </div>
       </td>
       <td className="px-4 py-3 text-right">
-        <span className="text-xs font-semibold text-brand-600">View →</span>
+        <span className="text-xs font-bold text-brand-600 hover:text-brand-700">View →</span>
       </td>
     </tr>
   );
@@ -206,15 +230,14 @@ export function HistoryPage() {
             </table>
           </div>
         )}
-        {totalPages > 1 && (
-          <div className="flex items-center justify-between border-t border-beige-200 px-5 py-3 text-sm">
-            <span className="text-ink-muted">Page {page} of {totalPages}</span>
-            <div className="flex gap-2">
-              <Button variant="outline" disabled={page <= 1} onClick={() => setPage((p) => p - 1)}>Prev</Button>
-              <Button variant="outline" disabled={page >= totalPages} onClick={() => setPage((p) => p + 1)}>Next</Button>
-            </div>
-          </div>
-        )}
+        <Pagination
+          currentPage={page}
+          totalPages={totalPages}
+          totalItems={total}
+          pageSize={20}
+          onPageChange={setPage}
+          itemLabel="reports"
+        />
       </div>
     </PageShell>
   );

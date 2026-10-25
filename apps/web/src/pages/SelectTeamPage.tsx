@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { Alert } from '../components/Alert.js';
 import { StreakBadge } from '../components/StreakBadge.js';
+import { Pagination } from '../components/Pagination.js';
 import { AppNav } from '../components/AppNav.js';
 import { InlineName } from '../components/InlineName.js';
 import { TeamCardSkeleton, HeroStatSkeleton } from '../components/Skeleton.js';
@@ -64,13 +65,6 @@ function ProgressRing({
   );
 }
 
-/* ── Status dot ─────────────────────────────────────────────────────────── */
-function StatusDot({ done }: { done: boolean }) {
-  return (
-    <span className={`inline-flex h-2 w-2 rounded-full ${done ? 'bg-green-500' : 'bg-red-400'}`} />
-  );
-}
-
 /* ── Main page ──────────────────────────────────────────────────────────── */
 export function SelectTeamPage() {
   const navigate = useNavigate();
@@ -80,6 +74,8 @@ export function SelectTeamPage() {
 
   const [teams, setTeams] = useState<TeamWithStreak[]>([]);
   const [todayHistory, setTodayHistory] = useState<ReportHistoryRow[]>([]);
+  const [todayPage, setTodayPage] = useState(1);
+  const todayPageSize = 5;
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
@@ -226,7 +222,10 @@ export function SelectTeamPage() {
             {/* Today's report status per team */}
             <section>
               <div className="mb-4 flex items-center justify-between">
-                <h2 className="text-lg font-extrabold text-ink">Today&apos;s report status</h2>
+                <div>
+                  <h2 className="text-lg font-extrabold text-ink">Today&apos;s report status</h2>
+                  <p className="text-xs text-ink-muted">Live morning & EOD submission tracking per team</p>
+                </div>
                 {me?.isOwner && (
                   <Link to="/history" className="text-sm font-semibold text-brand-600 hover:text-brand-700">
                     Full history →
@@ -237,23 +236,44 @@ export function SelectTeamPage() {
                 {teams.map((team) => {
                   const status = submittedToday.get(team.id) ?? { morning: false, eod: false };
                   const full = status.morning && status.eod;
+                  const partial = status.morning || status.eod;
                   return (
                     <div
                       key={team.id}
-                      className={`rounded-2xl border px-4 py-4 transition ${full ? 'border-green-200 bg-green-50/60' : 'border-beige-200 bg-card'}`}
+                      className={`rounded-2xl border px-4 py-4 transition shadow-xs ${
+                        full
+                          ? 'border-emerald-300 bg-emerald-50/60'
+                          : partial
+                          ? 'border-amber-300 bg-amber-50/40'
+                          : 'border-rose-200 bg-rose-50/25'
+                      }`}
                     >
                       <div className="flex items-start justify-between gap-2">
                         <div className="min-w-0">
                           <p className="truncate text-sm font-bold text-ink">{team.name}</p>
-                          <div className="mt-1.5 flex items-center gap-3">
-                            <span className="flex items-center gap-1 text-xs text-ink-muted">
-                              <StatusDot done={status.morning} />
-                              Morning
-                            </span>
-                            <span className="flex items-center gap-1 text-xs text-ink-muted">
-                              <StatusDot done={status.eod} />
-                              EOD
-                            </span>
+                          <div className="mt-2 flex flex-wrap items-center gap-1.5">
+                            {status.morning ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100/90 px-2.5 py-0.5 text-xs font-bold text-emerald-800 shadow-xs">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                ✓ Morning
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100/90 px-2.5 py-0.5 text-xs font-bold text-rose-800 shadow-xs">
+                                <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                                ✕ Morning
+                              </span>
+                            )}
+                            {status.eod ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-100/90 px-2.5 py-0.5 text-xs font-bold text-emerald-800 shadow-xs">
+                                <span className="h-1.5 w-1.5 rounded-full bg-emerald-500 animate-pulse" />
+                                ✓ EOD
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-100/90 px-2.5 py-0.5 text-xs font-bold text-rose-800 shadow-xs">
+                                <span className="h-1.5 w-1.5 rounded-full bg-rose-500" />
+                                ✕ EOD
+                              </span>
+                            )}
                           </div>
                         </div>
                         <StreakBadge streak={team.current_streak} size="sm" />
@@ -267,10 +287,17 @@ export function SelectTeamPage() {
             {/* Recent submissions today */}
             {todayHistory.length > 0 && (
               <section>
-                <h2 className="mb-4 text-lg font-extrabold text-ink">Submitted today</h2>
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-lg font-extrabold text-ink">Submitted today</h2>
+                  <span className="text-xs font-semibold text-emerald-800 bg-emerald-100 border border-emerald-300 px-2.5 py-0.5 rounded-full">
+                    {todayHistory.length} total reports
+                  </span>
+                </div>
                 <div className="card overflow-hidden">
                   <ul className="divide-y divide-beige-200">
-                    {todayHistory.map((r) => (
+                    {todayHistory
+                      .slice((todayPage - 1) * todayPageSize, todayPage * todayPageSize)
+                      .map((r) => (
                       <li key={r.id} className="flex items-center gap-3 px-4 py-3 hover:bg-paper/60">
                         <span className="text-xl shrink-0" aria-hidden>
                           {r.report_type === 'morning' ? '🌅' : '🌇'}
@@ -282,16 +309,34 @@ export function SelectTeamPage() {
                           </p>
                         </div>
                         <div className="flex flex-col items-end gap-1 shrink-0">
-                          {r.late_flag && (
-                            <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-bold text-amber-700">⚠️ Late</span>
+                          {r.late_flag ? (
+                            <span className="rounded-full bg-amber-100 border border-amber-300 px-2 py-0.5 text-[10px] font-bold text-amber-800">
+                              ⚠️ Late
+                            </span>
+                          ) : (
+                            <span className="rounded-full bg-emerald-100 border border-emerald-300 px-2 py-0.5 text-[10px] font-bold text-emerald-800">
+                              ✓ Submitted
+                            </span>
                           )}
-                          <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${r.report_type === 'morning' ? 'bg-amber-100 text-amber-700' : 'bg-brand-100 text-brand-700'}`}>
+                          <span
+                            className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                              r.report_type === 'morning' ? 'bg-amber-100 text-amber-800' : 'bg-brand-100 text-brand-800'
+                            }`}
+                          >
                             {r.report_type === 'morning' ? 'Morning' : 'EOD'}
                           </span>
                         </div>
                       </li>
                     ))}
                   </ul>
+                  <Pagination
+                    currentPage={todayPage}
+                    totalPages={Math.max(1, Math.ceil(todayHistory.length / todayPageSize))}
+                    totalItems={todayHistory.length}
+                    pageSize={todayPageSize}
+                    onPageChange={setTodayPage}
+                    itemLabel="submissions"
+                  />
                 </div>
               </section>
             )}
@@ -308,7 +353,9 @@ export function SelectTeamPage() {
                     <li key={team.id}>
                       <button
                         onClick={() => navigate(`/teams/${team.id}/choose`)}
-                        className="group relative w-full rounded-2xl border border-beige-200 bg-card px-5 pb-4 pt-5 text-left shadow-card transition hover:border-brand-300 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-brand-500"
+                        className={`group relative w-full rounded-2xl border px-5 pb-4 pt-5 text-left shadow-card transition hover:border-brand-300 hover:shadow-lg focus-visible:ring-2 focus-visible:ring-brand-500 ${
+                          full ? 'border-emerald-200 bg-emerald-50/20' : 'border-beige-200 bg-card'
+                        }`}
                       >
                         {full && (
                           <span className="absolute right-3 top-3 text-sm" title="Both reports submitted today" aria-label="Done">✅</span>
@@ -321,10 +368,24 @@ export function SelectTeamPage() {
                           )}
                         </div>
                         <div className="mt-3 flex items-center justify-between">
-                          <div className="flex items-center gap-2">
-                            <span className={`h-2 w-2 rounded-full ${status.morning ? 'bg-green-500' : 'bg-red-300'}`} title={status.morning ? 'Morning submitted' : 'Morning pending'} />
-                            <span className={`h-2 w-2 rounded-full ${status.eod ? 'bg-green-500' : 'bg-red-300'}`} title={status.eod ? 'EOD submitted' : 'EOD pending'} />
-                            <span className="text-[11px] text-ink-muted">{status.morning && status.eod ? 'All done' : status.morning ? 'EOD pending' : status.eod ? 'Morning pending' : 'Not started'}</span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            {full ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-bold text-emerald-800">
+                                ✓ All Done Today
+                              </span>
+                            ) : status.morning ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                ⏳ EOD Pending
+                              </span>
+                            ) : status.eod ? (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-amber-300 bg-amber-50 px-2 py-0.5 text-[11px] font-bold text-amber-800">
+                                ⏳ Morning Pending
+                              </span>
+                            ) : (
+                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2 py-0.5 text-[11px] font-bold text-rose-800">
+                                ✕ Not Started
+                              </span>
+                            )}
                           </div>
                           <span className="grid h-7 w-7 place-items-center rounded-full bg-brand-50 text-brand-500 transition group-hover:bg-brand-500 group-hover:text-white">
                             <svg viewBox="0 0 24 24" className="h-3.5 w-3.5" aria-hidden>

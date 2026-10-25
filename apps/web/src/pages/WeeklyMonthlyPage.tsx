@@ -10,9 +10,9 @@ import type { MonthlyTeamRow, StreakLeaderboardRow, WeeklyTeamRow } from '../typ
 const DAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
 function dayDot({ both, morning, eod, late }: { both: boolean; morning: boolean; eod: boolean; late: boolean }) {
-  if (both) return late ? 'bg-amber-400 title-late' : 'bg-brand-500';
-  if (morning || eod) return 'bg-brand-200';
-  return 'bg-beige-200';
+  if (both) return late ? 'bg-amber-400 text-amber-950 font-bold' : 'bg-emerald-500 text-white font-bold';
+  if (morning || eod) return 'bg-amber-200 text-amber-900 font-bold';
+  return 'bg-rose-100 border border-rose-300 text-rose-700';
 }
 
 export function WeeklyMonthlyPage() {
@@ -88,13 +88,21 @@ export function WeeklyMonthlyPage() {
                         {row.days.map((d) => (
                           <td key={d.date} className="px-2 py-3 text-center">
                             <div
-                              className={`mx-auto h-6 w-6 rounded-md ${dayDot(d)}`}
-                              title={`${d.date}${d.both ? ' ✅' : d.morning ? ' 🌅AM' : d.eod ? ' 🌇PM' : ' ○'}${d.late ? ' ⚠️' : ''}`}
-                            />
+                              className={`mx-auto h-6 w-6 rounded-md flex items-center justify-center text-[10px] ${dayDot(d)}`}
+                              title={`${d.date}${d.both ? ' ✅ Full' : d.morning ? ' 🌅AM' : d.eod ? ' 🌇PM' : ' ✕ Missed'}${d.late ? ' ⚠️' : ''}`}
+                            >
+                              {d.both ? '✓' : d.morning || d.eod ? '½' : '✕'}
+                            </div>
                           </td>
                         ))}
                         <td className="px-4 py-3 text-center">
-                          <span className={`font-bold text-sm ${row.totalBothDays >= 5 ? 'text-brand-600' : row.totalBothDays >= 3 ? 'text-amber-600' : 'text-red-600'}`}>
+                          <span className={`inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-bold ${
+                            row.totalBothDays >= 5
+                              ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                              : row.totalBothDays >= 3
+                              ? 'bg-amber-100 text-amber-800 border border-amber-300'
+                              : 'bg-rose-100 text-rose-800 border border-rose-300'
+                          }`}>
                             {row.totalBothDays}/7
                           </span>
                         </td>
@@ -124,17 +132,36 @@ export function WeeklyMonthlyPage() {
                         <td className="px-4 py-3 font-semibold text-ink whitespace-nowrap">{row.team_name}</td>
                         <td className="px-4 py-3"><StreakBadge streak={row.current_streak} size="sm" /></td>
                         <td className="px-4 py-3 text-ink-soft">{row.longest_streak}d</td>
-                        <td className="px-4 py-3 font-bold text-brand-600">{row.bothDays}</td>
+                        <td className="px-4 py-3 font-bold text-emerald-700">{row.bothDays}</td>
                         <td className="px-4 py-3 text-amber-600">{row.morningOnly}</td>
-                        <td className="px-4 py-3 text-brand-400">{row.eodOnly}</td>
-                        <td className="px-4 py-3 text-red-600">{row.missedDays}</td>
+                        <td className="px-4 py-3 text-amber-600">{row.eodOnly}</td>
+                        <td className="px-4 py-3 font-bold text-rose-600">{row.missedDays}</td>
                         <td className="px-4 py-3 text-amber-600">{row.lateDays}</td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
                             <div className="h-2 w-20 overflow-hidden rounded-full bg-beige-200">
-                              <div className="h-full rounded-full bg-brand-500 transition-all" style={{ width: `${row.completionPct}%` }} />
+                              <div
+                                className={`h-full rounded-full transition-all ${
+                                  row.completionPct >= 80
+                                    ? 'bg-emerald-500'
+                                    : row.completionPct >= 50
+                                    ? 'bg-amber-500'
+                                    : 'bg-rose-500'
+                                }`}
+                                style={{ width: `${row.completionPct}%` }}
+                              />
                             </div>
-                            <span className="text-xs font-bold text-ink">{row.completionPct}%</span>
+                            <span
+                              className={`text-xs font-extrabold ${
+                                row.completionPct >= 80
+                                  ? 'text-emerald-800'
+                                  : row.completionPct >= 50
+                                  ? 'text-amber-800'
+                                  : 'text-rose-800'
+                              }`}
+                            >
+                              {row.completionPct}%
+                            </span>
                           </div>
                         </td>
                       </tr>
