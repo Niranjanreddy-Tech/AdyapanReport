@@ -52,9 +52,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const signInWithPasscode = useCallback(
     async (passcode: string) => {
       const result = await api.exchangePasscode(passcode);
-      // Token is now in HttpOnly cookie — we only store metadata locally
+      // Token is in HttpOnly cookie AND stored in sessionStorage for fallback
       const stored: StoredSession = { isOwner: result.isOwner, createdAt: Date.now() };
-      saveSession(stored);
+      saveSession(stored, result.session);
       setSession(stored);
       setLoading(true);
       await refreshMe();

@@ -43,7 +43,12 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
   // Also send cookie if available (credentials: 'include')
   let res: Response;
   try {
-    res = await fetch(`${BASE}${path}`, { ...init, headers, credentials: 'include' });
+    res = await fetch(`${BASE}${path}`, {
+      ...init,
+      headers,
+      credentials: 'include',
+      cache: 'no-store',
+    });
   } catch {
     throw new ApiRequestError(0, 'network_error', 'Cannot reach the server. Check your connection and try again.');
   }

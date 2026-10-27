@@ -9,7 +9,7 @@ import { badRequest } from '../lib/errors.js';
 
 export async function getTeams(req: Request, res: Response) {
   const teams = await listTeamsForPrincipal(req.principal!);
-  res.setHeader('Cache-Control', 'private, max-age=30, stale-while-revalidate=120');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.json({ teams });
 }
 
@@ -17,7 +17,7 @@ export async function getTeamTemplates(req: Request, res: Response) {
   const { teamId } = req.params as { teamId: string };
   assertTeamAccess(req.principal!, teamId);
   const templates = await getTemplatesForTeam(teamId);
-  res.setHeader('Cache-Control', 'private, max-age=60, stale-while-revalidate=300');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.json({ templates });
 }
 

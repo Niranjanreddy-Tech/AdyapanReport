@@ -91,6 +91,9 @@ export function SelectTeamPage() {
   const displayName = cleanName(me?.fullName ?? null);
 
   useEffect(() => {
+    setLoading(true);
+    setTeams([]);
+    setTodayHistory([]);
     Promise.all([
       api.teams(),
       api.history({ dateFrom: today, dateTo: today, pageSize: 20, page: 1 }),
@@ -105,7 +108,7 @@ export function SelectTeamPage() {
       })
       .catch(() => setError('Could not load your data. Please try again.'))
       .finally(() => setLoading(false));
-  }, [today, me?.isOwner]);
+  }, [today, me?.isOwner, me?.userId]);
 
   const topStreak = teams.reduce((max, t) => Math.max(max, t.current_streak), 0);
   const topTeam = teams.reduce((best, t) => (t.current_streak > best.current_streak ? t : best), teams[0]);

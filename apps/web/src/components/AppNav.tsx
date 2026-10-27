@@ -12,7 +12,7 @@
  */
 
 import { useEffect, useRef, useState } from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Logo } from './Logo.js';
 import { NotificationBell } from './NotificationBell.js';
 import { useAuth } from '../features/authentication/AuthContext.js';
@@ -38,8 +38,14 @@ const NAV_LINKS: NavLink[] = [
 export function AppNav({ variant = 'default' }: Props) {
   const { me, signOut } = useAuth();
   const location = useLocation();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+
+  const handleSignOut = () => {
+    signOut();
+    navigate('/login', { replace: true });
+  };
 
   // Close menu on route change
   useEffect(() => { setOpen(false); }, [location.pathname]);
@@ -120,7 +126,7 @@ export function AppNav({ variant = 'default' }: Props) {
         <div className="hidden items-center gap-2 md:flex">
           {me?.isOwner && <NotificationBell />}
           <button
-            onClick={signOut}
+            onClick={handleSignOut}
             className={`rounded-xl px-3 py-1.5 text-sm font-semibold transition ${signOutColor}`}
           >
             Sign out
@@ -151,7 +157,7 @@ export function AppNav({ variant = 'default' }: Props) {
             </>
           ) : (
             <button
-              onClick={signOut}
+              onClick={handleSignOut}
               className={`rounded-xl px-3 py-1 text-xs font-semibold border transition ${
                 isDark
                   ? 'border-white/15 text-white/80 hover:bg-white/10 hover:text-white'
@@ -211,7 +217,7 @@ export function AppNav({ variant = 'default' }: Props) {
             {/* sign out */}
             <div className={`mt-3 border-t pt-3 ${isDark ? 'border-white/10' : 'border-beige-200'}`}>
               <button
-                onClick={() => { signOut(); setOpen(false); }}
+                onClick={() => { handleSignOut(); setOpen(false); }}
                 role="menuitem"
                 className={`flex w-full items-center rounded-xl px-3 py-3 text-sm transition ${dropdownText}`}
               >
