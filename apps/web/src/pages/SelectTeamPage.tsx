@@ -46,14 +46,14 @@ function useLiveClock() {
 
 /* ── Progress ring ──────────────────────────────────────────────────────── */
 function ProgressRing({
-  pct, size = 56, stroke = 5, color = '#FF7417',
+  pct, size = 52, stroke = 4.5, color = '#FF7417',
 }: { pct: number; size?: number; stroke?: number; color?: string }) {
   const r = (size - stroke) / 2;
   const circ = 2 * Math.PI * r;
   const offset = circ - (pct / 100) * circ;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden>
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EFE7DC" strokeWidth={stroke} />
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0 drop-shadow-[0_0_8px_rgba(255,116,23,0.35)]">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
         stroke={color} strokeWidth={stroke}
@@ -131,49 +131,76 @@ export function SelectTeamPage() {
       {/* ── STICKY DARK NAVBAR ───────────────────────────────────────────── */}
       <AppNav variant="dark" />
 
-      {/* ── DARK HERO HEADER ─────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-[#0F1117]">
-        <div className="pointer-events-none absolute right-0 top-0 h-72 w-72 rounded-full bg-brand-500/20 blur-3xl" aria-hidden />
-        <div className="pointer-events-none absolute -bottom-10 left-16 h-48 w-48 rounded-full bg-brand-400/10 blur-3xl" aria-hidden />
+      {/* ── MODERN HERO HEADER ─────────────────────────────────────────────── */}
+      <div className="relative overflow-hidden bg-gradient-to-b from-[#0A0E1A] via-[#0F172A] to-[#0A0E1A] border-b border-white/[0.08]">
+        {/* Ambient lighting glows */}
+        <div className="pointer-events-none absolute -right-10 -top-10 h-96 w-96 rounded-full bg-gradient-to-br from-brand-500/25 via-amber-500/15 to-transparent blur-[90px]" aria-hidden />
+        <div className="pointer-events-none absolute -left-16 top-10 h-80 w-80 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/10 to-transparent blur-[90px]" aria-hidden />
+        <div className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-96 rounded-full bg-brand-400/10 blur-[100px]" aria-hidden />
+
+        {/* Subtle engineering grid */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" aria-hidden>
+          <defs>
+            <pattern id="team-header-grid" width="28" height="28" patternUnits="userSpaceOnUse">
+              <path d="M28 0H0V28" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            </pattern>
+          </defs>
+          <rect width="100%" height="100%" fill="url(#team-header-grid)" />
+        </svg>
 
         <div className="relative mx-auto max-w-5xl px-4">
-          <div className="flex flex-col gap-6 pb-8 pt-4 sm:flex-row sm:items-end sm:justify-between">
-            {/* left: greeting */}
+          <div className="flex flex-col gap-6 pb-8 pt-5 sm:flex-row sm:items-end sm:justify-between">
+            {/* left: greeting & identity */}
             <div>
-              <p className="text-sm font-semibold text-brand-400">{greeting},</p>
-              <h1 className="mt-1 text-3xl font-extrabold tracking-tight text-white sm:text-4xl">
+              <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.15)] backdrop-blur-sm">
+                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+                <span>{greeting}</span>
+              </div>
+              <h1 className="mt-2.5 text-3xl font-black tracking-tight text-white sm:text-4xl">
                 <InlineName
                   name={displayName}
                   onSave={updateName}
                   light
-                  textClass="text-3xl font-extrabold tracking-tight text-white sm:text-4xl"
+                  textClass="text-3xl font-black tracking-tight text-white sm:text-4xl"
                 />
-                {' '}<span className="text-white/30">✦</span>
+                {' '}<span className="text-amber-400 text-2xl">✦</span>
               </h1>
-              {me?.role && (
-                <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/40">
-                  {me.role}
-                </p>
-              )}
-              <p className="mt-3 text-xs text-white/40">{formatDate(today)}</p>
+              <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
+                {me?.role && (
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white/70">
+                    👑 {me.role}
+                  </span>
+                )}
+                <span className="text-xs text-white/20">•</span>
+                <span className="text-xs font-medium text-white/50">{formatDate(today)}</span>
+              </div>
             </div>
 
-            {/* right: live clock */}
-            <div className="text-left sm:text-right">
+            {/* right: modern live clock capsule */}
+            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 shadow-[0_8px_32px_rgba(0,0,0,0.36)] backdrop-blur-xl sm:text-right sm:min-w-[240px]">
+              <div className="flex items-center gap-2 sm:justify-end">
+                <span className="relative flex h-2 w-2">
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                </span>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Live IST</span>
+              </div>
               <p
-                className="font-mono text-4xl font-extrabold tracking-tight text-white tabular-nums"
+                className="mt-1 font-mono text-3xl font-black tracking-tight text-white tabular-nums sm:text-4xl"
                 aria-live="polite"
                 aria-label={`Current time: ${timeStr}`}
               >
                 {timeStr.slice(0, -3)}{' '}
-                <span className="text-2xl font-bold text-brand-400">{timeStr.slice(-2)}</span>
+                <span className="rounded-lg border border-brand-500/30 bg-brand-500/20 px-2 py-0.5 text-lg font-extrabold text-brand-400 shadow-[0_0_12px_rgba(255,116,23,0.3)]">
+                  {timeStr.slice(-2)}
+                </span>
               </p>
-              <p className="mt-1 text-sm text-white/50">{dateStr}</p>
+              <p className="mt-1.5 text-xs font-medium text-white/50">{dateStr}</p>
             </div>
           </div>
 
-          {/* today's summary bar */}
-          <div className="grid grid-cols-2 gap-3 pb-6 sm:grid-cols-4">
+          {/* today's summary bar — modern glass bento cards */}
+          <div className="grid grid-cols-2 gap-3.5 pb-7 sm:grid-cols-4">
             {loading ? (
               <>
                 <HeroStatSkeleton />
@@ -183,14 +210,40 @@ export function SelectTeamPage() {
               </>
             ) : (
               <>
-                <SummaryTile label="Teams active" value={`${submittedToday.size} / ${teams.length}`} icon="👥" />
-                <SummaryTile label="Reports today" value={`${totalDone} / ${totalExpected}`} icon="📋" />
-                <SummaryTile label="Top streak 🔥" value={topStreak > 0 ? `${topStreak} days` : '—'} sub={topTeam?.name} icon="🔥" />
-                <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-                  <ProgressRing pct={completionPct} />
-                  <div>
-                    <p className="text-xs font-semibold text-white/50">Completion</p>
-                    <p className="text-xl font-extrabold text-white">{completionPct}%</p>
+                <SummaryTile
+                  label="Teams active"
+                  value={`${submittedToday.size} / ${teams.length}`}
+                  icon="👥"
+                  tone="emerald"
+                />
+                <SummaryTile
+                  label="Reports today"
+                  value={`${totalDone} / ${totalExpected}`}
+                  icon="📋"
+                  tone="blue"
+                />
+                <SummaryTile
+                  label="Top streak 🔥"
+                  value={topStreak > 0 ? `${topStreak} days` : '—'}
+                  sub={topTeam?.name}
+                  icon="🔥"
+                  tone="amber"
+                />
+                <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-500/40 hover:bg-white/[0.08]">
+                  <div className="flex items-center gap-3">
+                    <div className="relative shrink-0">
+                      <ProgressRing pct={completionPct} size={44} stroke={4} color="#FF7417" />
+                      <span className="absolute inset-0 grid place-items-center text-[10px] font-black text-brand-300">
+                        {completionPct}%
+                      </span>
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <p className="text-[11px] font-semibold tracking-wide text-white/50">Completion</p>
+                      <p className="mt-0.5 text-lg font-black tracking-tight text-white">{completionPct}%</p>
+                      <p className="text-[10px] font-medium text-emerald-400 truncate">
+                        {completionPct === 100 ? 'All done 🎉' : `${totalDone}/${totalExpected} filed`}
+                      </p>
+                    </div>
                   </div>
                 </div>
               </>
@@ -410,14 +463,45 @@ export function SelectTeamPage() {
 }
 
 /* ── Sub-components ─────────────────────────────────────────────────────── */
-function SummaryTile({ label, value, sub, icon }: { label: string; value: string; sub?: string; icon: string }) {
+interface SummaryTileProps {
+  label: string;
+  value: string;
+  sub?: string;
+  icon: string;
+  tone?: 'emerald' | 'blue' | 'amber' | 'purple';
+}
+
+function SummaryTile({ label, value, sub, icon, tone = 'blue' }: SummaryTileProps) {
+  const toneMap = {
+    emerald: {
+      badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]',
+      border: 'hover:border-emerald-500/40',
+    },
+    blue: {
+      badge: 'bg-sky-500/15 border-sky-500/30 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.2)]',
+      border: 'hover:border-sky-500/40',
+    },
+    amber: {
+      badge: 'bg-amber-500/15 border-amber-500/30 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.2)]',
+      border: 'hover:border-amber-500/40',
+    },
+    purple: {
+      badge: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300 shadow-[0_0_12px_rgba(99,102,241,0.2)]',
+      border: 'hover:border-indigo-500/40',
+    },
+  }[tone];
+
   return (
-    <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3">
-      <span className="text-xl shrink-0" aria-hidden>{icon}</span>
-      <div className="min-w-0">
-        <p className="text-xs font-semibold text-white/50">{label}</p>
-        <p className="text-lg font-extrabold text-white truncate">{value}</p>
-        {sub && <p className="text-[10px] text-white/30 truncate">{sub}</p>}
+    <div className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.08] ${toneMap.border}`}>
+      <div className="flex items-center gap-3">
+        <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg ${toneMap.badge}`} aria-hidden>
+          {icon}
+        </span>
+        <div className="min-w-0 flex-1">
+          <p className="text-[11px] font-semibold tracking-wide text-white/50">{label}</p>
+          <p className="mt-0.5 text-lg font-black tracking-tight text-white truncate">{value}</p>
+          {sub && <p className="text-[10px] font-medium text-amber-300/80 truncate">{sub}</p>}
+        </div>
       </div>
     </div>
   );

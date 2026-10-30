@@ -77,13 +77,13 @@ export function AppNav({ variant = 'default' }: Props) {
     location.pathname === to || (to !== '/teams' && location.pathname.startsWith(to));
 
   /* ── styles ─────────────────────────────────────────────────────────── */
-  const navBg      = isDark ? 'bg-[#0F1117]/95 border-white/10'  : 'bg-paper/90 border-beige-200';
-  const textBase   = isDark ? 'text-white/70 hover:text-white'   : 'text-ink-soft hover:text-ink';
-  const activePill = isDark ? 'bg-white/10 text-white font-semibold' : 'bg-beige-200 text-ink font-semibold';
+  const navBg      = isDark ? 'bg-[#0A0E1A]/85 border-white/[0.08]'  : 'bg-paper/90 border-beige-200';
+  const textBase   = isDark ? 'text-white/70 hover:text-white hover:bg-white/[0.06]'   : 'text-ink-soft hover:text-ink';
+  const activePill = isDark ? 'bg-white/[0.12] text-white font-bold border border-white/15 shadow-[0_0_12px_rgba(255,255,255,0.08)]' : 'bg-beige-200 text-ink font-semibold';
   const hamburgerColor = isDark ? 'text-white/80'              : 'text-ink-soft';
   const dropdownBg = isDark
-    ? 'bg-[#1A1C25] border-white/10'
-    : 'bg-white border-beige-200';
+    ? 'bg-[#0F172A] border-white/10 shadow-2xl'
+    : 'bg-white border-beige-200 shadow-xl';
   const dropdownText = isDark ? 'text-white/80 hover:text-white hover:bg-white/10' : 'text-ink-soft hover:text-ink hover:bg-paper';
   const dropdownActive = isDark ? 'text-white bg-white/10 font-bold' : 'text-ink bg-beige-200 font-bold';
   const signOutColor = isDark ? 'text-white/40 hover:text-white' : 'text-ink-muted hover:text-ink';
