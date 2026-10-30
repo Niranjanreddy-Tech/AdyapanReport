@@ -52,8 +52,8 @@ function ProgressRing({
   const circ = 2 * Math.PI * r;
   const offset = circ - (pct / 100) * circ;
   return (
-    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0 drop-shadow-[0_0_8px_rgba(255,116,23,0.35)]">
-      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="rgba(255,255,255,0.12)" strokeWidth={stroke} />
+    <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} aria-hidden className="shrink-0">
+      <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EFE7DC" strokeWidth={stroke} />
       <circle
         cx={size / 2} cy={size / 2} r={r} fill="none"
         stroke={color} strokeWidth={stroke}
@@ -128,79 +128,77 @@ export function SelectTeamPage() {
 
   return (
     <div className="min-h-screen bg-paper">
-      {/* ── STICKY DARK NAVBAR ───────────────────────────────────────────── */}
-      <AppNav variant="dark" />
+      {/* ── STICKY LIGHT NAVBAR ──────────────────────────────────────────── */}
+      <AppNav variant="default" />
 
-      {/* ── MODERN HERO HEADER ─────────────────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#0A0E1A] via-[#0F172A] to-[#0A0E1A] border-b border-white/[0.08]">
-        {/* Ambient lighting glows */}
-        <div className="pointer-events-none absolute -right-10 -top-10 h-96 w-96 rounded-full bg-gradient-to-br from-brand-500/25 via-amber-500/15 to-transparent blur-[90px]" aria-hidden />
-        <div className="pointer-events-none absolute -left-16 top-10 h-80 w-80 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/10 to-transparent blur-[90px]" aria-hidden />
-        <div className="pointer-events-none absolute bottom-0 left-1/3 h-64 w-96 rounded-full bg-brand-400/10 blur-[100px]" aria-hidden />
+      {/* ── CLEAN MODERN WHITE HEADER ─────────────────────────────────────── */}
+      <div className="relative overflow-hidden bg-white border-b border-beige-200 shadow-xs">
+        {/* Soft subtle warm glow in background */}
+        <div className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-brand-100/40 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-amber-100/40 blur-3xl" aria-hidden />
 
-        {/* Subtle engineering grid */}
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" aria-hidden>
+        {/* Fine subtle pattern */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-35" aria-hidden>
           <defs>
-            <pattern id="team-header-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-              <path d="M28 0H0V28" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            <pattern id="team-header-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.2" fill="#EFE7DC" />
             </pattern>
           </defs>
-          <rect width="100%" height="100%" fill="url(#team-header-grid)" />
+          <rect width="100%" height="100%" fill="url(#team-header-dots)" />
         </svg>
 
         <div className="relative mx-auto max-w-5xl px-4">
-          <div className="flex flex-col gap-6 pb-8 pt-5 sm:flex-row sm:items-end sm:justify-between">
+          <div className="flex flex-col gap-6 pb-8 pt-6 sm:flex-row sm:items-end sm:justify-between">
             {/* left: greeting & identity */}
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.15)] backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 shadow-xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-pulse" />
                 <span>{greeting}</span>
               </div>
-              <h1 className="mt-2.5 text-3xl font-black tracking-tight text-white sm:text-4xl">
+              <h1 className="mt-3 text-3xl font-black tracking-tight text-ink sm:text-4xl">
                 <InlineName
                   name={displayName}
                   onSave={updateName}
-                  light
-                  textClass="text-3xl font-black tracking-tight text-white sm:text-4xl"
+                  textClass="text-3xl font-black tracking-tight text-ink sm:text-4xl"
                 />
-                {' '}<span className="text-amber-400 text-2xl">✦</span>
+                {' '}<span className="text-brand-500 text-2xl">✦</span>
               </h1>
               <div className="mt-2.5 flex flex-wrap items-center gap-2.5">
                 {me?.role && (
-                  <span className="inline-flex items-center gap-1.5 rounded-md border border-white/10 bg-white/5 px-2.5 py-0.5 text-[10px] font-extrabold uppercase tracking-widest text-white/70">
+                  <span className="inline-flex items-center gap-1.5 rounded-md border border-brand-200/80 bg-brand-50/80 px-2.5 py-0.5 text-[10px] font-black uppercase tracking-widest text-brand-800">
                     👑 {me.role}
                   </span>
                 )}
-                <span className="text-xs text-white/20">•</span>
-                <span className="text-xs font-medium text-white/50">{formatDate(today)}</span>
+                <span className="text-xs text-ink-muted/40">•</span>
+                <span className="text-xs font-semibold text-ink-muted">{formatDate(today)}</span>
               </div>
             </div>
 
-            {/* right: modern live clock capsule */}
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 shadow-[0_8px_32px_rgba(0,0,0,0.36)] backdrop-blur-xl sm:text-right sm:min-w-[240px]">
+            {/* right: modern live clock capsule (clean white) */}
+            <div className="rounded-2xl border border-beige-200 bg-white p-4 shadow-card sm:text-right sm:min-w-[240px]">
               <div className="flex items-center gap-2 sm:justify-end">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Live IST</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">Live IST</span>
               </div>
               <p
-                className="mt-1 font-mono text-3xl font-black tracking-tight text-white tabular-nums sm:text-4xl"
+                className="mt-1 font-mono text-3xl font-black tracking-tight text-ink tabular-nums sm:text-4xl"
                 aria-live="polite"
                 aria-label={`Current time: ${timeStr}`}
               >
                 {timeStr.slice(0, -3)}{' '}
-                <span className="rounded-lg border border-brand-500/30 bg-brand-500/20 px-2 py-0.5 text-lg font-extrabold text-brand-400 shadow-[0_0_12px_rgba(255,116,23,0.3)]">
+                <span className="rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-lg font-black text-brand-600 shadow-xs">
                   {timeStr.slice(-2)}
                 </span>
               </p>
-              <p className="mt-1.5 text-xs font-medium text-white/50">{dateStr}</p>
+              <p className="mt-1.5 text-xs font-semibold text-ink-muted">{dateStr}</p>
             </div>
           </div>
 
-          {/* today's summary bar — modern glass bento cards */}
-          <div className="grid grid-cols-2 gap-3.5 pb-7 sm:grid-cols-4">
+          {/* today's summary bar — clean white cards */}
+          <div className="grid grid-cols-2 gap-3.5 pb-8 sm:grid-cols-4">
             {loading ? (
               <>
                 <HeroStatSkeleton />
@@ -229,18 +227,18 @@ export function SelectTeamPage() {
                   icon="🔥"
                   tone="amber"
                 />
-                <div className="group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:border-brand-500/40 hover:bg-white/[0.08]">
+                <div className="group relative overflow-hidden rounded-2xl border border-beige-200 bg-white p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:border-brand-300 hover:shadow-md">
                   <div className="flex items-center gap-3">
                     <div className="relative shrink-0">
                       <ProgressRing pct={completionPct} size={44} stroke={4} color="#FF7417" />
-                      <span className="absolute inset-0 grid place-items-center text-[10px] font-black text-brand-300">
+                      <span className="absolute inset-0 grid place-items-center text-[10px] font-black text-brand-600">
                         {completionPct}%
                       </span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="text-[11px] font-semibold tracking-wide text-white/50">Completion</p>
-                      <p className="mt-0.5 text-lg font-black tracking-tight text-white">{completionPct}%</p>
-                      <p className="text-[10px] font-medium text-emerald-400 truncate">
+                      <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">Completion</p>
+                      <p className="mt-0.5 text-lg font-black tracking-tight text-ink">{completionPct}%</p>
+                      <p className="text-[10px] font-bold text-emerald-600 truncate">
                         {completionPct === 100 ? 'All done 🎉' : `${totalDone}/${totalExpected} filed`}
                       </p>
                     </div>
@@ -474,33 +472,33 @@ interface SummaryTileProps {
 function SummaryTile({ label, value, sub, icon, tone = 'blue' }: SummaryTileProps) {
   const toneMap = {
     emerald: {
-      badge: 'bg-emerald-500/15 border-emerald-500/30 text-emerald-300 shadow-[0_0_12px_rgba(16,185,129,0.2)]',
-      border: 'hover:border-emerald-500/40',
+      badge: 'bg-emerald-50 border-emerald-200 text-emerald-700',
+      border: 'hover:border-emerald-300',
     },
     blue: {
-      badge: 'bg-sky-500/15 border-sky-500/30 text-sky-300 shadow-[0_0_12px_rgba(14,165,233,0.2)]',
-      border: 'hover:border-sky-500/40',
+      badge: 'bg-sky-50 border-sky-200 text-sky-700',
+      border: 'hover:border-sky-300',
     },
     amber: {
-      badge: 'bg-amber-500/15 border-amber-500/30 text-amber-300 shadow-[0_0_12px_rgba(245,158,11,0.2)]',
-      border: 'hover:border-amber-500/40',
+      badge: 'bg-amber-50 border-amber-200 text-amber-700',
+      border: 'hover:border-amber-300',
     },
     purple: {
-      badge: 'bg-indigo-500/15 border-indigo-500/30 text-indigo-300 shadow-[0_0_12px_rgba(99,102,241,0.2)]',
-      border: 'hover:border-indigo-500/40',
+      badge: 'bg-indigo-50 border-indigo-200 text-indigo-700',
+      border: 'hover:border-indigo-300',
     },
   }[tone];
 
   return (
-    <div className={`group relative overflow-hidden rounded-2xl border border-white/[0.08] bg-gradient-to-b from-white/[0.07] to-white/[0.02] p-3.5 shadow-[0_8px_24px_rgba(0,0,0,0.28)] backdrop-blur-xl transition-all duration-300 hover:-translate-y-0.5 hover:bg-white/[0.08] ${toneMap.border}`}>
+    <div className={`group relative overflow-hidden rounded-2xl border border-beige-200 bg-white p-3.5 shadow-card transition-all duration-200 hover:-translate-y-0.5 hover:shadow-md ${toneMap.border}`}>
       <div className="flex items-center gap-3">
         <span className={`grid h-10 w-10 shrink-0 place-items-center rounded-xl border text-lg ${toneMap.badge}`} aria-hidden>
           {icon}
         </span>
         <div className="min-w-0 flex-1">
-          <p className="text-[11px] font-semibold tracking-wide text-white/50">{label}</p>
-          <p className="mt-0.5 text-lg font-black tracking-tight text-white truncate">{value}</p>
-          {sub && <p className="text-[10px] font-medium text-amber-300/80 truncate">{sub}</p>}
+          <p className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">{label}</p>
+          <p className="mt-0.5 text-lg font-black tracking-tight text-ink truncate">{value}</p>
+          {sub && <p className="text-[10px] font-semibold text-brand-600 truncate">{sub}</p>}
         </div>
       </div>
     </div>

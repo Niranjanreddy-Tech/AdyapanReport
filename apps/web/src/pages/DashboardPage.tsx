@@ -140,68 +140,67 @@ export function DashboardPage() {
 
   return (
     <div className="min-h-screen bg-paper">
-      {/* ── STICKY DARK NAVBAR ───────────────────────────────────────────── */}
-      <AppNav variant="dark" />
+      {/* ── STICKY LIGHT NAVBAR ──────────────────────────────────────────── */}
+      <AppNav variant="default" />
 
-      {/* ── MODERN ADMIN HERO HEADER ───────────────────────────────────────── */}
-      <div className="relative overflow-hidden bg-gradient-to-b from-[#0A0E1A] via-[#0F172A] to-[#0A0E1A] border-b border-white/[0.08] no-print">
-        {/* Ambient lighting glows */}
-        <div className="pointer-events-none absolute -right-10 -top-10 h-96 w-96 rounded-full bg-gradient-to-br from-brand-500/25 via-amber-500/15 to-transparent blur-[90px]" aria-hidden />
-        <div className="pointer-events-none absolute -left-16 top-10 h-80 w-80 rounded-full bg-gradient-to-br from-indigo-500/20 via-purple-500/10 to-transparent blur-[90px]" aria-hidden />
+      {/* ── CLEAN MODERN WHITE ADMIN HEADER ───────────────────────────────── */}
+      <div className="relative overflow-hidden bg-white border-b border-beige-200 shadow-xs no-print">
+        {/* Soft subtle warm glow in background */}
+        <div className="pointer-events-none absolute -right-16 -top-16 h-80 w-80 rounded-full bg-brand-100/40 blur-3xl" aria-hidden />
+        <div className="pointer-events-none absolute -left-16 bottom-0 h-64 w-64 rounded-full bg-amber-100/40 blur-3xl" aria-hidden />
 
-        {/* Subtle engineering grid */}
-        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-[0.06]" aria-hidden>
+        {/* Fine subtle pattern */}
+        <svg className="pointer-events-none absolute inset-0 h-full w-full opacity-35" aria-hidden>
           <defs>
-            <pattern id="dash-header-grid" width="28" height="28" patternUnits="userSpaceOnUse">
-              <path d="M28 0H0V28" fill="none" stroke="#FFFFFF" strokeWidth="0.8" />
+            <pattern id="dash-header-dots" width="24" height="24" patternUnits="userSpaceOnUse">
+              <circle cx="2" cy="2" r="1.2" fill="#EFE7DC" />
             </pattern>
           </defs>
-          <rect width="100%" height="100%" fill="url(#dash-header-grid)" />
+          <rect width="100%" height="100%" fill="url(#dash-header-dots)" />
         </svg>
 
         <div className="relative mx-auto max-w-7xl px-4">
           {/* greeting + clock */}
           <div className="flex flex-col gap-5 py-6 sm:flex-row sm:items-end sm:justify-between">
             <div>
-              <div className="inline-flex items-center gap-2 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-xs font-bold text-amber-300 shadow-[0_0_15px_rgba(245,158,11,0.15)] backdrop-blur-sm">
-                <span className="h-1.5 w-1.5 rounded-full bg-amber-400 animate-pulse" />
+              <div className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-brand-50 px-3.5 py-1 text-xs font-bold text-brand-700 shadow-xs">
+                <span className="h-1.5 w-1.5 rounded-full bg-brand-500 animate-pulse" />
                 <span>{greeting}</span>
               </div>
               <div className="mt-2.5 flex items-baseline gap-2">
                 <InlineName
                   name={displayName}
                   onSave={updateName}
-                  light
-                  textClass="text-3xl font-black tracking-tight text-white sm:text-4xl"
+                  textClass="text-3xl font-black tracking-tight text-ink sm:text-4xl"
                 />
-                <span className="text-amber-400 text-2xl">✦</span>
+                <span className="text-brand-500 text-2xl">✦</span>
               </div>
-              <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-white/50">{me?.role ?? 'Owner'}</p>
+              <p className="mt-1 text-xs font-semibold uppercase tracking-widest text-ink-muted">{me?.role ?? 'Owner'}</p>
             </div>
-            <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-4 shadow-[0_8px_32px_rgba(0,0,0,0.36)] backdrop-blur-xl sm:text-right sm:min-w-[240px]">
+            <div className="rounded-2xl border border-beige-200 bg-white p-4 shadow-card sm:text-right sm:min-w-[240px]">
               <div className="flex items-center gap-2 sm:justify-end">
                 <span className="relative flex h-2 w-2">
-                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-400" />
+                  <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-500 opacity-75" />
+                  <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
                 </span>
-                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-400">Live IST</span>
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-700">Live IST</span>
               </div>
-              <p className="mt-1 font-mono text-3xl font-black tracking-tight text-white tabular-nums sm:text-4xl" aria-live="polite">
+              <p className="mt-1 font-mono text-3xl font-black tracking-tight text-ink tabular-nums sm:text-4xl" aria-live="polite">
                 {timeStr}{' '}
-                <span className="rounded-lg border border-brand-500/30 bg-brand-500/20 px-2 py-0.5 text-lg font-extrabold text-brand-400 shadow-[0_0_12px_rgba(255,116,23,0.3)]">{ampm}</span>
+                <span className="rounded-lg border border-brand-200 bg-brand-50 px-2 py-0.5 text-lg font-black text-brand-600 shadow-xs">{ampm}</span>
               </p>
-              <p className="mt-1.5 text-xs font-medium text-white/50">{dateStr}</p>
+              <p className="mt-1.5 text-xs font-semibold text-ink-muted">{dateStr}</p>
             </div>
           </div>
 
           {/* ADYAPAN brand strip */}
-          <div className="border-t border-white/[0.08] py-4 flex items-center justify-between gap-4">
-            <p className="text-3xl font-black tracking-[0.2em] text-brand-500 sm:text-4xl drop-shadow-[0_0_20px_rgba(255,116,23,0.35)]">
+          <div className="border-t border-beige-200/80 py-4 flex items-center justify-between gap-4">
+            <p className="text-3xl font-black tracking-[0.2em] text-brand-500 sm:text-4xl">
               ADYAPAN
             </p>
-            <p className="hidden text-xs text-white/40 sm:block">Owner dashboard · Daily report summary</p>
+            <p className="hidden text-xs text-ink-muted sm:block">Owner dashboard · Daily report summary</p>
             <div className="flex items-center gap-3">
-              <Button variant="ghost" className="border border-white/20 text-white/80 hover:border-white/50 hover:text-white text-xs bg-white/[0.03]" onClick={exportCsv}>
+              <Button variant="ghost" className="border border-beige-300 text-ink-soft hover:border-ink hover:text-ink text-xs bg-white shadow-xs" onClick={exportCsv}>
                 Export CSV
               </Button>
             </div>
