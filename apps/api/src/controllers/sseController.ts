@@ -47,6 +47,16 @@ export async function broadcastUnreadCount(): Promise<void> {
   }
 }
 
+/** Broadcast notification deletion or clear to connected clients */
+export function broadcastNotificationsCleared(ids?: string[]): void {
+  const payload = JSON.stringify({ type: 'notifications_cleared', data: { ids: ids ?? null } });
+  for (const [, resSet] of clients) {
+    for (const res of resSet) {
+      try { res.write(`data: ${payload}\n\n`); } catch { /* ignore */ }
+    }
+  }
+}
+
 export async function streamNotifications(req: Request, res: Response): Promise<void> {
   const principalId = req.principal!.userId;
 

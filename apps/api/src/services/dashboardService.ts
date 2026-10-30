@@ -59,7 +59,7 @@ export async function getSummary(filters: SummaryFilters) {
   return {
     range: { from, to },
     totals: {
-      reportsToday: reports.filter((r) => r.reporting_date === today).length,
+      reportsToday: reports.filter((r) => String(r.reporting_date).slice(0, 10) === today).length,
       reportsInRange: reports.length,
     },
     morning: {
@@ -369,8 +369,8 @@ async function getSubmissionTrend(endDate: string, teamId?: string) {
     const d = new Date(start.getTime() + i * 86_400_000).toISOString().slice(0, 10);
     days.push({
       date: d,
-      morning: rows.filter((r) => r.reporting_date === d && r.report_type === 'morning').length,
-      eod: rows.filter((r) => r.reporting_date === d && r.report_type === 'eod').length,
+      morning: rows.filter((r) => String(r.reporting_date).slice(0, 10) === d && r.report_type === 'morning').length,
+      eod: rows.filter((r) => String(r.reporting_date).slice(0, 10) === d && r.report_type === 'eod').length,
     });
   }
   return days;

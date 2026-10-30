@@ -21,12 +21,7 @@ export async function postPasscodeExchange(req: Request, res: Response) {
 
 export async function postSignOut(_req: Request, res: Response) {
   // Clear the cookie by setting maxAge=0 with matching options
-  res.clearCookie(SESSION_COOKIE, {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'none',
-    secure: true,
-  });
+  res.clearCookie(SESSION_COOKIE, cookieOptions());
   res.json({ ok: true });
 }
 

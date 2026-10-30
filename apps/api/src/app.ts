@@ -17,8 +17,8 @@ export const SESSION_COOKIE = 'adyapan_session';
 export function cookieOptions() {
   return {
     httpOnly: true,
-    sameSite: 'none' as const,  // required for cross-origin (Vercel → Render)
-    secure: true,               // required when sameSite=none
+    sameSite: (isProd ? 'none' : 'lax') as 'none' | 'lax',
+    secure: isProd,
     maxAge: 8 * 60 * 60 * 1000,
     path: '/',
   };
@@ -61,6 +61,9 @@ export function createApp(): Express {
           return cb(null, true);
         }
         if (corsOrigins.includes(origin)) return cb(null, true);
+        if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
+          return cb(null, true);
+        }
         cb(new Error(`Origin ${origin} not allowed by CORS`));
       },
       credentials: true,

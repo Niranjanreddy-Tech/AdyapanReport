@@ -1,6 +1,10 @@
 import pg from 'pg';
 import { env } from '../config/env.js';
 
+// PostgreSQL DATE type (OID 1082) — parse as string 'YYYY-MM-DD' instead of Date object
+// to avoid local timezone offset shifting and object comparison mismatches.
+pg.types.setTypeParser(1082, (val: string) => val);
+
 const { Pool } = pg;
 
 /**

@@ -78,7 +78,7 @@ export async function getTeamHistory(opts: {
 
   const rows = await query<ReportHistoryRow>(
     `select r.id, r.team_id, t.name as team_name,
-            r.report_type, r.reporting_date,
+            r.report_type, r.reporting_date::text as reporting_date,
             r.submitted_at, r.submitted_at_ist,
             r.late_flag, r.status, r.revision_number,
             p.full_name as submitter_name,
@@ -109,6 +109,18 @@ export interface CalendarDay {
   late: boolean;         // any late flag that day
 }
 
+function toDateStr(val: unknown): string {
+  if (!val) return '';
+  if (typeof val === 'string') return val.slice(0, 10);
+  if (val instanceof Date) {
+    const y = val.getFullYear();
+    const m = String(val.getMonth() + 1).padStart(2, '0');
+    const d = String(val.getDate()).padStart(2, '0');
+    return `${y}-${m}-${d}`;
+  }
+  return String(val).slice(0, 10);
+}
+
 /** Returns a 35-day (or custom) calendar heatmap for a team. */
 export async function getTeamCalendar(teamId: string, endDate?: string): Promise<CalendarDay[]> {
   const end = endDate ?? kolkataBusinessDate();
@@ -121,7 +133,7 @@ export async function getTeamCalendar(teamId: string, endDate?: string): Promise
     report_type: string;
     late_flag: boolean;
   }>(
-    `select reporting_date, report_type, late_flag
+    `select reporting_date::text as reporting_date, report_type, late_flag
      from reports
      where team_id = $1 and reporting_date >= $2 and reporting_date <= $3`,
     [teamId, startDate, end],
@@ -130,7 +142,7 @@ export async function getTeamCalendar(teamId: string, endDate?: string): Promise
   const days: CalendarDay[] = [];
   for (let i = 0; i < 35; i++) {
     const d = new Date(startMs + i * 86_400_000).toISOString().slice(0, 10);
-    const dayRows = rows.filter((r) => r.reporting_date === d);
+    const dayRows = rows.filter((r) => toDateStr(r.reporting_date) === d);
     const morning = dayRows.some((r) => r.report_type === 'morning');
     const eod = dayRows.some((r) => r.report_type === 'eod');
     days.push({
@@ -171,7 +183,7 @@ export async function getWeeklySummary(endDate?: string): Promise<WeeklyTeamRow[
   const [teams, reports, streaks] = await Promise.all([
     query<{ id: string; name: string }>('select id, name from teams where is_active = true order by name'),
     query<{ team_id: string; reporting_date: string; report_type: string; late_flag: boolean }>(
-      `select team_id, reporting_date, report_type, late_flag
+      `select team_id, reporting_date::text as reporting_date, report_type, late_flag
        from reports where reporting_date >= $1 and reporting_date <= $2`,
       [startDate, end],
     ),
@@ -189,7 +201,7 @@ export async function getWeeklySummary(endDate?: string): Promise<WeeklyTeamRow[
   return teams.map((t) => {
     const teamReports = reports.filter((r) => r.team_id === t.id);
     const days = dates.map((date) => {
-      const dr = teamReports.filter((r) => r.reporting_date === date);
+      const dr = teamReports.filter((r) => toDateStr(r.reporting_date) === date);
       const morning = dr.some((r) => r.report_type === 'morning');
       const eod = dr.some((r) => r.report_type === 'eod');
       return { date, morning, eod, both: morning && eod, late: dr.some((r) => r.late_flag) };
@@ -233,7 +245,7 @@ export async function getMonthlySummary(endDate?: string): Promise<MonthlyTeamRo
   const [teams, reports, streaks] = await Promise.all([
     query<{ id: string; name: string }>('select id, name from teams where is_active = true order by name'),
     query<{ team_id: string; reporting_date: string; report_type: string; late_flag: boolean }>(
-      `select team_id, reporting_date, report_type, late_flag
+      `select team_id, reporting_date::text as reporting_date, report_type, late_flag
        from reports where reporting_date >= $1 and reporting_date <= $2`,
       [startDate, end],
     ),
@@ -255,7 +267,7 @@ export async function getMonthlySummary(endDate?: string): Promise<MonthlyTeamRo
     let bothDays = 0, morningOnly = 0, eodOnly = 0, lateDays = 0;
 
     for (const date of allDates) {
-      const dr = teamReports.filter((r) => r.reporting_date === date);
+      const dr = teamReports.filter((r) => toDateStr(r.reporting_date) === date);
       const m = dr.some((r) => r.report_type === 'morning');
       const e = dr.some((r) => r.report_type === 'eod');
       if (m && e) bothDays++;

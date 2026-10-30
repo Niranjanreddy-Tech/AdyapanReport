@@ -200,6 +200,11 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(ids ? { ids } : { all: true }),
     }),
+  clearNotifications: (opts?: { ids?: string[]; all?: boolean }) =>
+    request<{ ok: boolean }>('/api/notifications', {
+      method: 'DELETE',
+      body: JSON.stringify(opts ?? { all: true }),
+    }),
 
   // Streaks
   streakLeaderboard: () =>

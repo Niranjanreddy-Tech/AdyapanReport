@@ -71,3 +71,11 @@ export async function markRead(ids: string[]): Promise<void> {
 export async function markAllRead(): Promise<void> {
   await query('update notifications set is_read = true where is_read = false');
 }
+
+export async function deleteNotifications(ids?: string[]): Promise<void> {
+  if (ids && ids.length > 0) {
+    await query('delete from notifications where id = any($1)', [ids]);
+  } else {
+    await query('delete from notifications');
+  }
+}

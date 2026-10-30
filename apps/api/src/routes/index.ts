@@ -21,7 +21,7 @@ import {
 import { getMe, postPasscodeExchange, patchProfile, postSignOut } from '../controllers/authController.js';
 import { getTeams, getTeamTemplates, patchTeam, postTeam, postTeamPasscode, getTeamPasscodes } from '../controllers/teamController.js';
 import { getHistory, getCalendar, getWeekly, getMonthly, getLeaderboard } from '../controllers/historyController.js';
-import { getNotifications, patchMarkRead } from '../controllers/notificationController.js';
+import { getNotifications, patchMarkRead, deleteNotificationsHandler } from '../controllers/notificationController.js';
 import {
   getReport,
   getReports,
@@ -152,6 +152,7 @@ import { streamNotifications } from '../controllers/sseController.js';
 // ---- Notifications (owner/admin) ----
 router.get('/notifications', authenticate, requireOwnerAdmin, asyncHandler(getNotifications));
 router.patch('/notifications/mark-read', authenticate, requireOwnerAdmin, asyncHandler(patchMarkRead));
+router.delete('/notifications', authenticate, requireOwnerAdmin, asyncHandler(deleteNotificationsHandler));
 // SSE stream — kept separate from asyncHandler because it never resolves
 router.get('/notifications/stream', authenticate, requireOwnerAdmin, (req, res) => {
   void streamNotifications(req, res);
