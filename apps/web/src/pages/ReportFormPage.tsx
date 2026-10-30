@@ -1,3 +1,4 @@
+
 import { useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { api, ApiRequestError } from '../lib/api.js';
@@ -382,22 +383,20 @@ export function ReportFormPage() {
             <button
               type="button"
               onClick={() => setViewMode('stepped')}
-              className={`rounded-full px-3 py-1 font-semibold transition ${
-                viewMode === 'stepped'
+              className={`rounded-full px-3 py-1 font-semibold transition ${viewMode === 'stepped'
                   ? 'bg-brand-500 text-white shadow-sm'
                   : 'text-ink-muted hover:text-ink'
-              }`}
+                }`}
             >
               Step by Step
             </button>
             <button
               type="button"
               onClick={() => setViewMode('full')}
-              className={`rounded-full px-3 py-1 font-semibold transition ${
-                viewMode === 'full'
+              className={`rounded-full px-3 py-1 font-semibold transition ${viewMode === 'full'
                   ? 'bg-brand-500 text-white shadow-sm'
                   : 'text-ink-muted hover:text-ink'
-              }`}
+                }`}
             >
               Full Page
             </button>
@@ -476,13 +475,12 @@ export function ReportFormPage() {
                           safeScrollTo(100);
                         }
                       }}
-                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 transition ${
-                        isCurrent
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 transition ${isCurrent
                           ? 'bg-white text-brand-700 shadow-md ring-2 ring-white/60'
                           : isPassed
                             ? 'bg-white/25 text-white hover:bg-white/35'
                             : 'bg-black/15 text-white/70 hover:bg-black/25'
-                      }`}
+                        }`}
                     >
                       <span className="grid h-4 w-4 place-items-center rounded-full bg-current/15 text-[10px] font-bold">
                         {isPassed ? '✓' : i + 1}

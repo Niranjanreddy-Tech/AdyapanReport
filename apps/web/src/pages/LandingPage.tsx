@@ -1,106 +1,57 @@
 import { Link } from 'react-router-dom';
 import { Logo } from '../components/Logo.js';
-import { AuroraBackground, DashboardMockup, FeatureIcon } from '../components/BrandArt.js';
+import { FeatureIcon } from '../components/BrandArt.js';
 
 export function LandingPage() {
   return (
     <div className="relative min-h-screen overflow-hidden bg-paper">
-      <AuroraBackground />
+      {/* ── Hero section with full-brightness billboard image ── */}
+      <div className="relative flex min-h-[720px] flex-col justify-between overflow-hidden border-b border-beige-200/80 lg:min-h-[760px]">
+        {/* Background billboard image — full brightness & clarity */}
+        <div
+          className="pointer-events-none absolute inset-0 z-0 bg-cover bg-center bg-no-repeat"
+          style={{ backgroundImage: "url('/landing-bg.webp')" }}
+          aria-hidden="true"
+        />
 
-      {/* ── Nav ── */}
-      <header className="relative z-10">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
-          <Logo size="sm" />
+        {/* Subtle cinematic vignette for visual depth */}
+        <div
+          className="pointer-events-none absolute inset-0 z-0 bg-gradient-to-b from-black/15 via-transparent to-black/25"
+          aria-hidden="true"
+        />
+
+        {/* ── Nav (transparent, no blur, image fully visible) ── */}
+        <header className="relative z-20">
+          <div className="mx-auto flex max-w-6xl items-center justify-between px-6 py-5">
+            <Logo size="sm" />
+            <Link
+              to="/login"
+              className="rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-white shadow-md transition hover:bg-ink-soft active:translate-y-0.5"
+            >
+              Sign in
+            </Link>
+          </div>
+        </header>
+
+        {/* ── Hero Content (Drop passcode CTA + Consistency text) ── */}
+        <section className="relative z-10 mx-auto my-auto flex max-w-4xl flex-col items-center justify-center px-6 py-16 text-center">
           <Link
             to="/login"
-            className="rounded-xl bg-ink px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition hover:bg-ink-soft"
+            className="group inline-flex items-center gap-3 rounded-2xl bg-brand-500 px-8 py-4 text-base font-extrabold text-white shadow-[0_12px_32px_rgba(255,116,23,0.5)] transition hover:-translate-y-1 hover:bg-brand-600 active:translate-y-0"
           >
-            Sign in
+            <span>Drop your passcode</span>
+            <span className="transition group-hover:translate-x-1">→</span>
           </Link>
-        </div>
-      </header>
-
-      <main className="relative z-10">
-        {/* ── Hero ── */}
-        <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-10 pt-8 lg:grid-cols-2 lg:gap-10 lg:pt-14">
-          {/* Left copy */}
-          <div>
-            {/* pill badge */}
-            <span className="inline-flex items-center gap-2 rounded-full border border-brand-200 bg-white/80 px-3.5 py-1.5 text-xs font-semibold text-brand-700 shadow-sm backdrop-blur">
-              <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-brand-500" />
-              Built by Adyapan · for the whole squad
-            </span>
-
-            {/* headline */}
-            <h1 className="mt-5 text-[2.8rem] font-extrabold leading-[1.05] tracking-tight text-ink sm:text-5xl lg:text-[3.4rem]">
-              Show up. Log it.
-              <span className="block text-brand-500">Win the day.</span>
-            </h1>
-
-            <p className="mt-5 max-w-[22rem] text-base leading-relaxed text-ink-muted">
-              One place for your morning plan and your end-of-day wins. No chaos, no chasing —
-              just your team&apos;s progress, clear and real. Small daily reps, big monthly
-              results.&nbsp;🚀
-            </p>
-
-            {/* CTA buttons */}
-            <div className="mt-8 flex flex-wrap items-center gap-3">
-              <Link
-                to="/login"
-                className="rounded-xl bg-brand-500 px-6 py-3.5 text-sm font-bold text-white shadow-[0_8px_24px_rgba(255,116,23,0.38)] transition hover:-translate-y-0.5 hover:bg-brand-600 active:translate-y-0"
-              >
-                Drop your passcode →
-              </Link>
-              <a
-                href="#features"
-                className="rounded-xl border border-beige-300 bg-white/80 px-6 py-3.5 text-sm font-semibold text-ink shadow-sm backdrop-blur transition hover:bg-white"
-              >
-                Peek inside
-              </a>
-            </div>
-
-            {/* stats row */}
-            <dl className="mt-10 flex items-start gap-8">
-              {[
-                { k: '2 min', v: 'TO REPORT' },
-                { k: 'Every', v: 'TEAM' },
-                { k: 'Live', v: 'DASHBOARD' },
-              ].map((s) => (
-                <div key={s.v}>
-                  <dt className="text-2xl font-extrabold text-ink">{s.k}</dt>
-                  <dd className="mt-0.5 text-[10px] font-bold uppercase tracking-widest text-ink-muted">
-                    {s.v}
-                  </dd>
-                </div>
-              ))}
-            </dl>
-          </div>
-
-          {/* Right — dashboard mockup card */}
-          <div className="relative">
-            {/* glow halo */}
-            <div className="absolute inset-4 -z-10 rounded-[2rem] bg-brand-400/30 blur-3xl" />
-            {/* mockup */}
-            <div className="relative overflow-hidden rounded-[1.75rem] border border-beige-200 bg-white shadow-[0_24px_64px_rgba(184,90,14,0.18)]">
-              <DashboardMockup className="w-full" />
-              {/* floating "Today · On track" chip */}
-              <div className="absolute left-4 top-4 rounded-2xl border border-white/70 bg-white/90 px-4 py-2.5 shadow-lg backdrop-blur">
-                <p className="text-[10px] font-bold uppercase tracking-widest text-brand-500">
-                  Today
-                </p>
-                <p className="text-sm font-extrabold text-ink">On track ✅</p>
-              </div>
-            </div>
-          </div>
-        </section>
-
-        {/* ── Marquee band ── */}
-        <section className="border-y border-beige-200/80 bg-white/50 py-3 backdrop-blur">
-          <p className="text-center text-[11px] font-bold uppercase tracking-[0.22em] text-ink-muted">
+          <p className="mt-5 rounded-full border border-white/20 bg-black/45 px-5 py-2 text-xs font-bold uppercase tracking-[0.22em] text-white shadow-sm backdrop-blur-xs sm:text-[13px]">
             Consistency is the flex&nbsp;·&nbsp;Report daily&nbsp;·&nbsp;Stay unblocked&nbsp;·&nbsp;Hit targets
           </p>
         </section>
 
+        {/* Empty bottom spacer */}
+        <div className="h-6" />
+      </div>
+
+      <main className="relative z-10">
         {/* ── Features ── */}
         <section id="features" className="mx-auto max-w-6xl px-6 py-16">
           <div className="max-w-xl">

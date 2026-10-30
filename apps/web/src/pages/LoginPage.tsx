@@ -5,7 +5,6 @@ import { Field } from '../components/Field.js';
 import { Button } from '../components/Button.js';
 import { Alert } from '../components/Alert.js';
 import { Logo } from '../components/Logo.js';
-import { AuroraBackground, DashboardMockup } from '../components/BrandArt.js';
 import { ApiRequestError } from '../lib/api.js';
 
 export function LoginPage() {
@@ -42,8 +41,18 @@ export function LoginPage() {
   }
 
   return (
-    <div className="relative min-h-screen overflow-hidden">
-      <AuroraBackground />
+    <div className="relative min-h-screen overflow-hidden bg-paper">
+      {/* ── Background image ── */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 bg-cover bg-center bg-no-repeat"
+        style={{ backgroundImage: "url('/log.webp')" }}
+        aria-hidden="true"
+      />
+      {/* Soft overlay so text and login card stay legible */}
+      <div
+        className="pointer-events-none fixed inset-0 z-0 bg-paper/70 backdrop-blur-[1px]"
+        aria-hidden="true"
+      />
 
       <div className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col px-4">
         {/* top bar */}
@@ -75,7 +84,13 @@ export function LoginPage() {
             </p>
             <div className="relative mt-8 max-w-md">
               <div className="absolute inset-0 -z-10 translate-y-5 scale-95 rounded-[2rem] bg-gradient-to-br from-brand-400/30 to-brand-600/20 blur-2xl" />
-              <DashboardMockup className="w-full drop-shadow-xl" />
+              <div className="overflow-hidden rounded-2xl border border-beige-200 bg-white/90 p-2 shadow-xl backdrop-blur">
+                <img
+                  src="/log.webp"
+                  alt="Daily report mockups"
+                  className="w-full rounded-xl object-cover"
+                />
+              </div>
             </div>
           </div>
 
