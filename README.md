@@ -1,5 +1,4 @@
 # Adyapan Daily Team Reporting System
-
 A production-ready internal reporting product for Adyapan Edutech. Teams submit
 daily Login (Morning) and Logout (EOD) reports through team-specific,
 owner-configurable forms. Owners/managers get a protected dashboard with live
