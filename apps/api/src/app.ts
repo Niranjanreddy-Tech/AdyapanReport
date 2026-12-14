@@ -24,6 +24,22 @@ export function cookieOptions() {
   };
 }
 
+const VERCEL_DEPLOYMENT_RE =
+  /^https:\/\/adyapan-report(?:-[a-z0-9]+)*-niranjanreddy0230-5464\.vercel\.app$/;
+
+const DEFAULT_ALLOWED_ORIGINS = new Set([
+  'https://report.adyapan.com',
+  'https://adyapanreport.vercel.app',
+  'https://adyapan-report-tawny.vercel.app',
+]);
+
+export function isAllowedOrigin(origin: string): boolean {
+  if (corsOrigins.includes(origin) || DEFAULT_ALLOWED_ORIGINS.has(origin)) return true;
+  if (VERCEL_DEPLOYMENT_RE.test(origin)) return true;
+  if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) return true;
+  return false;
+}
+
 export function createApp(): Express {
   const app = express();
 
@@ -60,10 +76,7 @@ export function createApp(): Express {
           if (isProd) return cb(new Error('No-origin requests not allowed in production'));
           return cb(null, true);
         }
-        if (corsOrigins.includes(origin)) return cb(null, true);
-        if (!isProd && /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
-          return cb(null, true);
-        }
+        if (isAllowedOrigin(origin)) return cb(null, true);
         cb(new Error(`Origin ${origin} not allowed by CORS`));
       },
       credentials: true,
