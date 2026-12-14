@@ -21,10 +21,11 @@ export const logger = pino({
     ],
     censor: '[redacted]',
   },
-  transport: isProd
-    ? undefined
-    : {
-        target: 'pino-pretty',
-        options: { colorize: true, translateTime: 'SYS:standard', ignore: 'pid,hostname' },
-      },
+  transport:
+    isProd || Boolean(process.env.VERCEL)
+      ? undefined
+      : {
+          target: 'pino-pretty',
+          options: { colorize: true, translateTime: 'SYS:standard', ignore: 'pid,hostname' },
+        },
 });

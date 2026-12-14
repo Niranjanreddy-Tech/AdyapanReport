@@ -5,10 +5,10 @@ const EnvSchema = z.object({
   NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
   PORT: z.coerce.number().int().positive().default(4000),
 
-  SUPABASE_URL: z.string().url(),
-  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
-  SUPABASE_ANON_KEY: z.string().min(1),
-  SUPABASE_JWT_SECRET: z.string().min(1),
+  SUPABASE_URL: z.string().url().optional(),
+  SUPABASE_SERVICE_ROLE_KEY: z.string().min(1).optional(),
+  SUPABASE_ANON_KEY: z.string().min(1).optional(),
+  SUPABASE_JWT_SECRET: z.string().min(1).optional(),
 
   PASSCODE_PEPPER: z.string().min(1),
   SESSION_SECRET: z.string().min(16),
@@ -29,7 +29,7 @@ if (!parsed.success) {
   const keys = parsed.error.issues.map((i) => i.path.join('.')).join(', ');
   // eslint-disable-next-line no-console
   console.error(`[config] Invalid or missing environment variables: ${keys}`);
-  throw new Error('Invalid environment configuration');
+  throw new Error(`Invalid or missing environment configuration: ${keys}`);
 }
 
 export const env = parsed.data;

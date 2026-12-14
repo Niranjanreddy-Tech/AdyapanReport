@@ -10,9 +10,15 @@
  * Usage: npm run seed  (from apps/api), requires apps/api/.env configured.
  */
 import 'dotenv/config';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getSupabaseAdmin } from '../lib/supabase.js';
 import { hashPasscode } from '../services/passcodeService.js';
 import { templatesForSlug, type SeedTemplate } from './templateDefinitions.js';
+
+const adminClient = getSupabaseAdmin();
+if (!adminClient) {
+  throw new Error('SUPABASE_URL and SUPABASE_SERVICE_ROLE_KEY are required to run seed.ts');
+}
+const supabaseAdmin = adminClient;
 
 const TEAMS: { name: string; slug: string }[] = [
   { name: 'TEAM Manpreet', slug: 'team-manpreet' },

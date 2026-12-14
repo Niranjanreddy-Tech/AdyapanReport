@@ -29,7 +29,9 @@ const VERCEL_DEPLOYMENT_RE =
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://report.adyapan.com',
+  'https://www.report.adyapan.com',
   'https://adyapan-report-tawny.vercel.app',
+  'https://adyapan-report-kx3x.vercel.app',
 ]);
 
 export function isAllowedOrigin(origin: string): boolean {
@@ -70,10 +72,10 @@ export function createApp(): Express {
   app.use(
     cors({
       origin(origin, cb) {
-        // allow non-browser clients (no origin) in non-prod only
+        // Non-browser / direct navigation requests (e.g. /health, /api/docs) omit Origin:
+        // do not emit ACAO headers, and do not fail the request with a 500 error.
         if (!origin) {
-          if (isProd) return cb(new Error('No-origin requests not allowed in production'));
-          return cb(null, true);
+          return cb(null, !isProd);
         }
         if (isAllowedOrigin(origin)) return cb(null, true);
         cb(new Error(`Origin ${origin} not allowed by CORS`));

@@ -13,7 +13,7 @@ export const openApiSpec = {
     contact: { name: 'Adyapan Tech', url: 'https://report.adyapan.com' },
   },
   servers: [
-    { url: 'https://adyapanreport.onrender.com', description: 'Production' },
+    { url: 'https://adyapan-report-kx3x.vercel.app', description: 'Production' },
     { url: 'http://localhost:4000', description: 'Local development' },
   ],
   tags: [

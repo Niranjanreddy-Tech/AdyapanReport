@@ -2,7 +2,7 @@ import type { NextFunction, Request, Response } from 'express';
 import jwt from 'jsonwebtoken';
 import { env } from '../config/env.js';
 import { forbidden, unauthorized } from '../lib/errors.js';
-import { supabaseAdmin } from '../lib/supabase.js';
+import { getSupabaseAdmin } from '../lib/supabase.js';
 import { query } from '../lib/db.js';
 import { verifyTeamSession } from '../lib/sessionToken.js';
 import { SESSION_COOKIE } from '../app.js';
@@ -75,12 +75,15 @@ export async function authenticate(
 
     let userId: string;
     try {
+      if (!env.SUPABASE_JWT_SECRET) throw new Error('missing jwt secret');
       const decoded = jwt.verify(token, env.SUPABASE_JWT_SECRET) as { sub?: string };
       if (!decoded.sub) throw new Error('missing sub');
       userId = decoded.sub;
     } catch {
-      // Fall back to asking Supabase to validate the token.
-      const { data, error } = await supabaseAdmin.auth.getUser(token);
+      // Fall back to asking Supabase to validate the token (if configured).
+      const admin = getSupabaseAdmin();
+      if (!admin) throw unauthorized('Invalid or expired token');
+      const { data, error } = await admin.auth.getUser(token);
       if (error || !data.user) throw unauthorized('Invalid or expired token');
       userId = data.user.id;
     }
