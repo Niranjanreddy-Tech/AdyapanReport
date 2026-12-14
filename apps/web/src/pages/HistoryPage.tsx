@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
 import { api } from '../lib/api.js';
 import { PageShell } from '../components/PageShell.js';
 import { Spinner } from '../components/Spinner.js';
@@ -103,10 +103,12 @@ function HistoryRow({ r, navigate }: { r: ReportHistoryRow; navigate: (p: string
 /* ── Main Page ─────────────────────────────────────────────────────────── */
 export function HistoryPage() {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
   const today = kolkataToday();
+  const initialTeamId = searchParams.get('teamId') ?? '';
 
   const [teams, setTeams] = useState<TeamWithStreak[]>([]);
-  const [selectedTeam, setSelectedTeam] = useState('');
+  const [selectedTeam, setSelectedTeam] = useState(initialTeamId);
   const [reportType, setReportType] = useState('');
   const [dateFrom, setDateFrom] = useState(() => {
     const d = new Date(`${today}T00:00:00Z`);
@@ -122,9 +124,17 @@ export function HistoryPage() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    const paramTeam = searchParams.get('teamId');
+    if (paramTeam) {
+      setSelectedTeam(paramTeam);
+      setPage(1);
+    }
+  }, [searchParams]);
+
+  useEffect(() => {
     api.teams().then((r) => {
       setTeams(r.teams);
-      if (!selectedTeam && r.teams[0]) setSelectedTeam(r.teams[0].id);
+      if (!selectedTeam && !searchParams.get('teamId') && r.teams[0]) setSelectedTeam(r.teams[0].id);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

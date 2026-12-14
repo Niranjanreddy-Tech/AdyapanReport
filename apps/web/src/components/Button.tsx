@@ -2,7 +2,7 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 import { cn } from '../lib/cn.js';
 
 interface Props extends ButtonHTMLAttributes<HTMLButtonElement> {
-  variant?: 'primary' | 'dark' | 'ghost' | 'outline';
+  variant?: 'primary' | 'dark' | 'ghost' | 'outline' | 'danger';
   loading?: boolean;
   children: ReactNode;
 }
@@ -22,6 +22,7 @@ export function Button({
     dark: 'bg-ink text-white hover:bg-ink-soft',
     ghost: 'bg-transparent text-ink-soft hover:bg-beige-200',
     outline: 'border border-beige-300 bg-white text-ink hover:bg-paper',
+    danger: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-800',
   };
   return (
     <button

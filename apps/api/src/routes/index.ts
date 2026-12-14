@@ -16,10 +16,20 @@ import {
   createTeamBody,
   updateTeamBody,
   teamIdParam,
+  deleteTeamQuery,
 } from '../schemas/admin.js';
 
 import { getMe, postPasscodeExchange, patchProfile, postSignOut } from '../controllers/authController.js';
-import { getTeams, getTeamTemplates, patchTeam, postTeam, postTeamPasscode, getTeamPasscodes } from '../controllers/teamController.js';
+import {
+  getTeams,
+  getTeamTemplates,
+  patchTeam,
+  postTeam,
+  deleteTeamHandler,
+  postTeamPasscode,
+  deleteTeamPasscode,
+  getTeamPasscodes,
+} from '../controllers/teamController.js';
 import { getHistory, getCalendar, getWeekly, getMonthly, getLeaderboard } from '../controllers/historyController.js';
 import { getNotifications, patchMarkRead, deleteNotificationsHandler } from '../controllers/notificationController.js';
 import {
@@ -135,9 +145,17 @@ router.patch(
   validate({ params: teamIdParam, body: updateTeamBody }),
   asyncHandler(patchTeam),
 );
+router.delete(
+  '/admin/teams/:teamId',
+  authenticate,
+  requireOwnerAdmin,
+  validate({ params: teamIdParam, query: deleteTeamQuery }),
+  asyncHandler(deleteTeamHandler),
+);
 // Passcode management
 router.get('/admin/teams/passcodes', authenticate, requireOwnerAdmin, asyncHandler(getTeamPasscodes));
 router.post('/admin/teams/:teamId/passcode', authenticate, requireOwnerAdmin, asyncHandler(postTeamPasscode));
+router.delete('/admin/teams/:teamId/passcode', authenticate, requireOwnerAdmin, validate({ params: teamIdParam }), asyncHandler(deleteTeamPasscode));
 
 // ---- History + calendar (authenticated members) ----
 router.get('/history', authenticate, requireAuth, validate({ query: historyQuery }), asyncHandler(getHistory));

@@ -82,7 +82,13 @@ export async function exchangePasscode(rawPasscode: string, ip = 'unknown'): Pro
 
   let rows: PasscodeRow[];
   try {
-    rows = await query<PasscodeRow>('select * from team_passcodes where is_active = true');
+    rows = await query<PasscodeRow>(
+      `select tp.*
+       from team_passcodes tp
+       left join teams t on t.id = tp.team_id
+       where tp.is_active = true
+         and (tp.team_id is null or t.is_active = true)`,
+    );
   } catch {
     throw serverError('Failed to verify passcode');
   }

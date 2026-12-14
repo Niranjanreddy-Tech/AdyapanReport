@@ -1,5 +1,5 @@
 import type { Request, Response } from 'express';
-import { listTeamsForPrincipal, createTeam, updateTeam } from '../services/teamService.js';
+import { listTeamsForPrincipal, createTeam, updateTeam, deleteTeam } from '../services/teamService.js';
 import { getTemplatesForTeam } from '../services/templateService.js';
 import { assertTeamAccess } from '../middleware/auth.js';
 import { recordAudit } from '../services/auditService.js';
@@ -43,6 +43,42 @@ export async function patchTeam(req: Request, res: Response) {
     resourceId: teamId,
   });
   res.json({ team });
+}
+
+export async function deleteTeamHandler(req: Request, res: Response) {
+  const { teamId } = req.params as { teamId: string };
+  const permanent = Boolean((req.query as { permanent?: boolean }).permanent);
+  const result = await deleteTeam(teamId, { permanent });
+  await recordAudit({
+    actorUserId: req.principal!.userId,
+    action: 'team.delete',
+    resourceType: 'team',
+    resourceId: teamId,
+    metadata: { mode: result.mode, teamName: result.teamName, reportCount: result.reportCount },
+  });
+  res.json({
+    ok: true,
+    ...result,
+    message:
+      result.mode === 'deleted'
+        ? `Team "${result.teamName}" was permanently deleted.`
+        : `Team "${result.teamName}" was archived and its passcode disabled (${result.reportCount} historical reports preserved).`,
+  });
+}
+
+export async function deleteTeamPasscode(req: Request, res: Response) {
+  const { teamId } = req.params as { teamId: string };
+  if (teamId === 'owner') {
+    throw badRequest('Owner passcode cannot be removed.');
+  }
+  await query('update team_passcodes set is_active = false where team_id = $1', [teamId]);
+  await recordAudit({
+    actorUserId: req.principal!.userId,
+    action: 'team.passcode_revoke',
+    resourceType: 'team',
+    resourceId: teamId,
+  });
+  res.json({ ok: true, teamId });
 }
 
 /**
@@ -127,6 +163,8 @@ export async function getTeamPasscodes(req: Request, res: Response) {
             tp.label, tp.grants_role, tp.is_active, tp.created_at
      from team_passcodes tp
      left join teams t on t.id = tp.team_id
+     where tp.is_active = true
+       and (tp.team_id is null or t.is_active = true)
      order by tp.grants_role desc, coalesce(t.name, 'zzz')`,
   );
 

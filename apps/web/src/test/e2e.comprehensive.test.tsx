@@ -83,6 +83,31 @@ function buildApiMock() {
       revisions: [],
     }),
     updateProfile: vi.fn().mockResolvedValue({ ok: true, fullName: 'New Name' }),
+    updateTeam: vi.fn().mockResolvedValue({
+      team: { id: 'team-1', name: 'TEAM Renamed', slug: 'team-harry', is_active: true, created_at: '' },
+    }),
+    deleteTeam: vi.fn().mockResolvedValue({
+      ok: true, mode: 'deleted', teamId: 'team-1', teamName: 'TEAM Harry', reportCount: 0,
+      message: 'Team "TEAM Harry" was permanently deleted.',
+    }),
+    getTeamPasscodes: vi.fn().mockResolvedValue({
+      passcodes: [
+        { team_id: null, team_name: 'Owner', team_slug: null, label: 'Owner Access', grants_role: 'owner', is_active: true, created_at: null, hasPasscode: true },
+        { team_id: 'team-1', team_name: 'TEAM Harry', team_slug: 'team-harry', label: 'TEAM Harry passcode', grants_role: 'member', is_active: true, created_at: '', hasPasscode: true },
+      ],
+    }),
+    revokeTeamPasscode: vi.fn().mockResolvedValue({ ok: true, teamId: 'team-1' }),
+    reviseReport: vi.fn().mockResolvedValue({
+      report: {
+        id: 'report-1', team_id: 'team-1', report_type: 'morning',
+        reporting_date: '2026-10-24', status: 'revised',
+        answers: { your_name: 'Rupesh', total_working: 7 },
+        revision_number: 1, late_flag: false,
+        submitted_at_ist: '09:30', submitted_at: '2026-10-24T04:00:00Z',
+        updated_at: '2026-10-24T05:00:00Z',
+      },
+      message: 'Report revised successfully',
+    }),
     notifications: vi.fn().mockResolvedValue({ notifications: [], unreadCount: 0 }),
     analytics: vi.fn().mockResolvedValue({
       analytics: {
@@ -417,6 +442,93 @@ describe('Report detail page', () => {
     sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: false, createdAt: Date.now() }));
     renderAt('/reports/report-1');
     await waitFor(() => screen.getByRole('button', { name: /print/i }), { timeout: 3000 });
+  });
+
+  it('allows revising a report from report detail page', async () => {
+    const apiMod = await getApi();
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: true, createdAt: Date.now() }));
+    (apiMod.me as ReturnType<typeof vi.fn>).mockResolvedValue({
+      userId: 'owner-1', role: 'owner', fullName: 'Admin',
+      isActive: true, teamIds: [], isOwner: true,
+    });
+    const user = userEvent.setup();
+    renderAt('/reports/report-1');
+    await waitFor(() => screen.getByRole('button', { name: /revise report/i }), { timeout: 3000 });
+    await user.click(screen.getByRole('button', { name: /revise report/i }));
+    await waitFor(() => screen.getByRole('button', { name: /save revision/i }), { timeout: 3000 });
+    await user.click(screen.getByRole('button', { name: /save revision/i }));
+    await waitFor(() => {
+      expect(apiMod.reviseReport).toHaveBeenCalledWith('report-1', expect.objectContaining({
+        answers: expect.objectContaining({ your_name: 'Rupesh' }),
+      }));
+    });
+  });
+});
+
+// ─────────────────────────────────────────────────────────────────────────────
+// GROUP 8 — Admin team management (rename, delete, passcode revoke)
+// ─────────────────────────────────────────────────────────────────────────────
+describe('Admin team management', () => {
+  beforeEach(async () => {
+    const apiMod = await getApi();
+    (apiMod.me as ReturnType<typeof vi.fn>).mockResolvedValue({
+      userId: 'owner-1', role: 'owner', fullName: 'Admin',
+      isActive: true, teamIds: [], isOwner: true,
+    });
+    sessionStorage.setItem('adyapan.session.meta', JSON.stringify({ isOwner: true, createdAt: Date.now() }));
+  });
+
+  it('deletes a team after confirmation modal', async () => {
+    const apiMod = await getApi();
+    const user = userEvent.setup();
+    renderAt('/admin/templates');
+    await waitFor(() => screen.getByRole('button', { name: /delete team/i }), { timeout: 3000 });
+
+    await user.click(screen.getByRole('button', { name: /delete team/i }));
+    await waitFor(() => screen.getByRole('dialog'));
+    expect(screen.getByText(/delete “team harry”\?/i)).toBeInTheDocument();
+
+    const modalConfirm = screen.getByRole('dialog').querySelectorAll('button');
+    const confirmBtn = Array.from(modalConfirm).find((b) => /delete team/i.test(b.textContent ?? ''));
+    expect(confirmBtn).toBeDefined();
+    await user.click(confirmBtn!);
+
+    await waitFor(() => {
+      expect(apiMod.deleteTeam).toHaveBeenCalledWith('team-1', false);
+    });
+    expect(screen.getByText(/permanently deleted/i)).toBeInTheDocument();
+  });
+
+  it('renames a team inline', async () => {
+    const apiMod = await getApi();
+    const user = userEvent.setup();
+    renderAt('/admin/templates');
+    await waitFor(() => screen.getByRole('button', { name: /rename/i }), { timeout: 3000 });
+
+    await user.click(screen.getByRole('button', { name: /rename/i }));
+    const input = screen.getByLabelText(/new team name/i);
+    await user.clear(input);
+    await user.type(input, 'TEAM Renamed');
+    await user.click(screen.getByRole('button', { name: /save name/i }));
+
+    await waitFor(() => {
+      expect(apiMod.updateTeam).toHaveBeenCalledWith('team-1', { name: 'TEAM Renamed' });
+    });
+  });
+
+  it('revokes a team passcode from passcodes tab', async () => {
+    const apiMod = await getApi();
+    const user = userEvent.setup();
+    renderAt('/admin/templates');
+    await waitFor(() => screen.getByRole('button', { name: /passcodes/i }), { timeout: 3000 });
+
+    await user.click(screen.getByRole('button', { name: /passcodes/i }));
+    await waitFor(() => screen.getByRole('button', { name: /revoke/i }), { timeout: 3000 });
+    await user.click(screen.getByRole('button', { name: /revoke/i }));
+
+    await waitFor(() => {
+      expect(apiMod.revokeTeamPasscode).toHaveBeenCalledWith('team-1');
+    });
   });
 });
 

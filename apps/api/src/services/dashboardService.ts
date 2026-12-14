@@ -189,13 +189,17 @@ export interface TeamPerformanceRow {
  */
 export async function getAnalytics(filters: SummaryFilters) {
   const today = kolkataBusinessDate();
-  const date = filters.dateFrom ?? today;
+  const from = filters.dateFrom ?? today;
+  const to = filters.dateTo ?? from;
 
   let teams: Team[];
   let reports: Report[];
   try {
     teams = await query<Team>('select * from teams where is_active = true order by name');
-    reports = await query<Report>('select * from reports where reporting_date = $1', [date]);
+    reports = await query<Report>(
+      'select * from reports where reporting_date >= $1 and reporting_date <= $2 order by reporting_date desc',
+      [from, to],
+    );
   } catch {
     throw serverError('Failed to load analytics');
   }
@@ -209,36 +213,43 @@ export async function getAnalytics(filters: SummaryFilters) {
     reportsByTeam.set(r.team_id, list);
   }
 
-  // Per-team performance (from EOD where available, else morning)
+  // Per-team performance (aggregated over [from, to]; missing status checked on `to`)
   const performance: TeamPerformanceRow[] = teams.map((t) => {
     const teamReports = reportsByTeam.get(t.id) ?? [];
-    const morning = teamReports.find((r) => r.report_type === 'morning');
-    const eod = teamReports.find((r) => r.report_type === 'eod');
-    const src = eod?.answers ?? morning?.answers ?? {};
+    const mornings = teamReports.filter((r) => r.report_type === 'morning');
+    const eods = teamReports.filter((r) => r.report_type === 'eod');
+    const latestMorning = mornings[0];
+    const latestEod = eods[0];
+    const latestSrc = latestEod?.answers ?? latestMorning?.answers ?? {};
+
+    const sumEod = (hints: string[]) => eods.reduce((acc, r) => acc + firstNumber(r.answers, hints), 0);
     const target =
-      firstNumber(morning?.answers ?? {}, ['sales_target', 'target', 'next_hiring_target']) ||
-      firstNumber(src, ['target']);
-    const payments = firstNumber(eod?.answers ?? {}, ['payments_received', 'payments']);
+      mornings.reduce(
+        (acc, r) => acc + firstNumber(r.answers, ['sales_target', 'target', 'next_hiring_target']),
+        0,
+      ) || eods.reduce((acc, r) => acc + firstNumber(r.answers, ['target']), 0);
+    const payments = sumEod(['payments_received', 'payments']);
+
     return {
       teamId: t.id,
       teamName: t.name,
       slug: t.slug,
       vertical: verticalFor(t.slug),
-      submitterName: firstString(src, ['your_name', 'name']),
-      working: firstNumber(src, ['people_working', 'total_working_people', 'total_employees_working', 'total_strength']),
-      leads: firstNumber(eod?.answers ?? {}, ['leads_generated', 'leads']),
+      submitterName: firstString(latestSrc, ['your_name', 'name']),
+      working: firstNumber(latestSrc, ['people_working', 'total_working_people', 'total_employees_working', 'total_strength']),
+      leads: sumEod(['leads_generated', 'leads']),
       payments,
-      revenueGenerated: firstNumber(eod?.answers ?? {}, ['revenue_generated', 'revenue_received']),
-      revenueProjected: firstNumber(eod?.answers ?? {}, ['revenue_projected']),
-      pendingPayment: firstNumber(eod?.answers ?? {}, ['pending_payment']),
+      revenueGenerated: sumEod(['revenue_generated', 'revenue_received']),
+      revenueProjected: sumEod(['revenue_projected']),
+      pendingPayment: sumEod(['pending_payment']),
       target,
       targetMet: target > 0 ? payments >= target : false,
-      morningSubmitted: Boolean(morning),
-      eodSubmitted: Boolean(eod),
+      morningSubmitted: mornings.some((r) => String(r.reporting_date).slice(0, 10) === to),
+      eodSubmitted: eods.some((r) => String(r.reporting_date).slice(0, 10) === to),
     };
   });
 
-  // Missing-report tracking
+  // Missing-report tracking (on `to` date)
   const morningMissing = teams.filter((t) => !performance.find((p) => p.teamId === t.id)?.morningSubmitted);
   const eodMissing = teams.filter((t) => !performance.find((p) => p.teamId === t.id)?.eodSubmitted);
 
@@ -253,16 +264,17 @@ export async function getAnalytics(filters: SummaryFilters) {
       const matches =
         verticalFor(t.slug) === v || (v === 'Lead Gen' && verticalFor(t.slug) === 'Sales');
       if (!matches) continue;
-      const morning = (reportsByTeam.get(t.id) ?? []).find((r) => r.report_type === 'morning');
-      if (!morning) continue;
-      const p =
-        v === 'Lead Gen'
-          ? firstNumber(morning.answers, ['working_on_lead_gen'])
-          : firstNumber(morning.answers, ['present', 'working_on_sales', 'total_working_people', 'total_employees_working']);
-      const a = firstNumber(morning.answers, ['absent', 'casual_leave', 'half_day']);
-      present += p;
-      absent += a;
-      if (a > 0) absentTeams.push(t.name);
+      const mornings = (reportsByTeam.get(t.id) ?? []).filter((r) => r.report_type === 'morning');
+      for (const morning of mornings) {
+        const p =
+          v === 'Lead Gen'
+            ? firstNumber(morning.answers, ['working_on_lead_gen'])
+            : firstNumber(morning.answers, ['present', 'working_on_sales', 'total_working_people', 'total_employees_working']);
+        const a = firstNumber(morning.answers, ['absent', 'casual_leave', 'half_day']);
+        present += p;
+        absent += a;
+        if (a > 0 && !absentTeams.includes(t.name)) absentTeams.push(t.name);
+      }
     }
     return { vertical: v, present, absent, absentTeams };
   });
@@ -321,10 +333,10 @@ export async function getAnalytics(filters: SummaryFilters) {
     targetTeams: performance.filter((p) => p.target > 0).length,
   };
 
-  const trend = await getSubmissionTrend(date, filters.teamId);
+  const trend = await getSubmissionTrend(to, filters.teamId);
 
   return {
-    date,
+    date: to,
     generatedAt: new Date().toISOString(),
     teamCount: teams.length,
     totals,

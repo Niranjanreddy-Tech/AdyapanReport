@@ -1,4 +1,4 @@
-import { query } from '../lib/db.js';
+import { getPool, query } from '../lib/db.js';
 import { badRequest, notFound, serverError } from '../lib/errors.js';
 import type { AuthPrincipal, Team } from '../types/domain.js';
 
@@ -70,4 +70,64 @@ export async function updateTeam(
   );
   if (!rows[0]) throw notFound('Team not found');
   return rows[0];
+}
+
+export interface DeleteTeamResult {
+  mode: 'deleted' | 'archived';
+  teamId: string;
+  teamName: string;
+  reportCount: number;
+}
+
+/**
+ * Deletes a team (or archives it when historical reports exist unless permanent=true).
+ * - When reportCount === 0 or permanent === true: permanently deletes the team
+ *   (and any reports if permanent) via cascade.
+ * - When reportCount > 0 and permanent !== true: archives the team (is_active = false),
+ *   frees its slug for reuse, and disables all passcodes for that team.
+ */
+export async function deleteTeam(
+  teamId: string,
+  opts: { permanent?: boolean } = {},
+): Promise<DeleteTeamResult> {
+  const existing = await query<Team>('select * from teams where id = $1 limit 1', [teamId]);
+  const team = existing[0];
+  if (!team) throw notFound('Team not found');
+
+  const countRows = await query<{ cnt: number }>(
+    'select count(*)::int as cnt from reports where team_id = $1',
+    [teamId],
+  );
+  const reportCount = countRows[0]?.cnt ?? 0;
+
+  const client = await getPool().connect();
+  try {
+    await client.query('begin');
+
+    if (reportCount === 0 || opts.permanent) {
+      if (reportCount > 0 && opts.permanent) {
+        await client.query('delete from reports where team_id = $1', [teamId]);
+      }
+      await client.query('delete from teams where id = $1', [teamId]);
+      await client.query('commit');
+      return { mode: 'deleted', teamId, teamName: team.name, reportCount };
+    }
+
+    const archivedSlug = `${team.slug}--archived-${team.id.slice(0, 8)}`;
+    await client.query(
+      'update teams set is_active = false, slug = $2 where id = $1',
+      [teamId, archivedSlug],
+    );
+    await client.query(
+      'update team_passcodes set is_active = false where team_id = $1',
+      [teamId],
+    );
+    await client.query('commit');
+    return { mode: 'archived', teamId, teamName: team.name, reportCount };
+  } catch {
+    await client.query('rollback');
+    throw serverError('Failed to delete team');
+  } finally {
+    client.release();
+  }
 }

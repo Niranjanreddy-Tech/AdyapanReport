@@ -381,6 +381,15 @@ export const openApiSpec = {
         parameters: [{ name: 'teamId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
         responses: { '200': { description: 'Team updated' }, '403': { description: 'Owner/admin only' } },
       },
+      delete: {
+        tags: ['Admin'],
+        summary: 'Delete or archive a team (owner/admin)',
+        parameters: [
+          { name: 'teamId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } },
+          { name: 'permanent', in: 'query', schema: { type: 'boolean', default: false } },
+        ],
+        responses: { '200': { description: 'Team deleted or archived' }, '403': { description: 'Owner/admin only' }, '404': { description: 'Team not found' } },
+      },
     },
     '/api/admin/teams/{teamId}/passcode': {
       post: {
@@ -389,6 +398,12 @@ export const openApiSpec = {
         parameters: [{ name: 'teamId', in: 'path', required: true, schema: { type: 'string' } }],
         requestBody: { required: true, content: { 'application/json': { schema: { type: 'object', required: ['passcode'], properties: { passcode: { type: 'string', minLength: 4 }, label: { type: 'string' } } } } } },
         responses: { '200': { description: 'Passcode set' }, '400': { description: 'Too short' }, '403': { description: 'Owner/admin only' } },
+      },
+      delete: {
+        tags: ['Admin'],
+        summary: 'Revoke team passcode (owner/admin)',
+        parameters: [{ name: 'teamId', in: 'path', required: true, schema: { type: 'string', format: 'uuid' } }],
+        responses: { '200': { description: 'Passcode revoked' }, '403': { description: 'Owner/admin only' } },
       },
     },
     '/api/admin/teams/passcodes': {

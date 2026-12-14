@@ -7,7 +7,7 @@ import {
   historyQuery,
   exportQuery,
 } from './reports.js';
-import { createTeamBody, questionInput } from './admin.js';
+import { createTeamBody, deleteTeamQuery, questionInput } from './admin.js';
 
 describe('auth schemas', () => {
   describe('passcodeExchangeBody', () => {
@@ -161,6 +161,19 @@ describe('admin schemas', () => {
     });
     it('rejects invalid question_type', () => {
       expect(() => questionInput.parse({ ...base, question_type: 'checkbox' })).toThrow();
+    });
+  });
+
+  describe('deleteTeamQuery', () => {
+    it('defaults permanent to false', () => {
+      expect(deleteTeamQuery.parse({})).toEqual({ permanent: false });
+    });
+    it('parses permanent=true and permanent=false', () => {
+      expect(deleteTeamQuery.parse({ permanent: 'true' })).toEqual({ permanent: true });
+      expect(deleteTeamQuery.parse({ permanent: 'false' })).toEqual({ permanent: false });
+    });
+    it('rejects invalid permanent value', () => {
+      expect(() => deleteTeamQuery.parse({ permanent: 'yes' })).toThrow();
     });
   });
 });

@@ -167,10 +167,25 @@ export const api = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  deleteTeam: (teamId: string, permanent = false) =>
+    request<{
+      ok: boolean;
+      mode: 'deleted' | 'archived';
+      teamId: string;
+      teamName: string;
+      reportCount: number;
+      message: string;
+    }>(`/api/admin/teams/${teamId}${permanent ? '?permanent=true' : ''}`, {
+      method: 'DELETE',
+    }),
   setTeamPasscode: (teamId: string, passcode: string, label?: string) =>
     request<{ ok: boolean; label: string }>(`/api/admin/teams/${teamId}/passcode`, {
       method: 'POST',
       body: JSON.stringify({ passcode, label }),
+    }),
+  revokeTeamPasscode: (teamId: string) =>
+    request<{ ok: boolean; teamId: string }>(`/api/admin/teams/${teamId}/passcode`, {
+      method: 'DELETE',
     }),
   getTeamPasscodes: () =>
     request<{

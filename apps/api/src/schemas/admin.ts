@@ -61,6 +61,13 @@ export const updateTeamBody = z.object({
 
 export const teamIdParam = z.object({ teamId: uuid });
 
+export const deleteTeamQuery = z.object({
+  permanent: z
+    .enum(['true', 'false'])
+    .optional()
+    .transform((v) => v === 'true'),
+});
+
 export type CreateTemplateBody = z.infer<typeof createTemplateBody>;
 export type UpdateTemplateBody = z.infer<typeof updateTemplateBody>;
 export type QuestionInput = z.infer<typeof questionInput>;

@@ -98,6 +98,14 @@ export function TemplatesPage() {
   const [newTeamPasscode, setNewTeamPasscode] = useState('');
   const [creatingTeam, setCreatingTeam] = useState(false);
 
+  // ── Rename / Delete team state
+  const [renamingTeam, setRenamingTeam] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [savingRename, setSavingRename] = useState(false);
+  const [confirmDeleteTeam, setConfirmDeleteTeam] = useState<Team | null>(null);
+  const [permanentDelete, setPermanentDelete] = useState(false);
+  const [deletingTeam, setDeletingTeam] = useState(false);
+
   // ── Passcodes tab state
   const [passcodes, setPasscodes] = useState<PasscodeRow[]>([]);
   const [loadingPasscodes, setLoadingPasscodes] = useState(false);
@@ -114,10 +122,16 @@ export function TemplatesPage() {
   const loadTeams = useCallback((selectId?: string) => {
     return api.teams().then((r) => {
       setTeams(r.teams);
-      if (selectId) setTeamId(selectId);
-      else if (!teamId && r.teams[0]) setTeamId(r.teams[0].id);
+      if (selectId !== undefined) {
+        setTeamId(selectId);
+      } else {
+        setTeamId((prev) => {
+          if (prev && r.teams.some((t) => t.id === prev)) return prev;
+          return r.teams[0]?.id ?? '';
+        });
+      }
     });
-  }, [teamId]);
+  }, []);
 
   useEffect(() => { void loadTeams(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -152,7 +166,8 @@ export function TemplatesPage() {
       .finally(() => setLoadingForm(false));
   }, [teamId, reportType]);
 
-  const canSave = useMemo(() => questions.length > 0 && questions.every((q) => q.field_key && q.label), [questions]);
+  const canSave = useMemo(() => Boolean(teamId) && questions.length > 0 && questions.every((q) => q.field_key && q.label), [teamId, questions]);
+  const selectedTeam = useMemo(() => teams.find((t) => t.id === teamId) ?? null, [teams, teamId]);
 
   // ── Create team (with optional passcode)
   async function createTeam() {
@@ -160,16 +175,22 @@ export function TemplatesPage() {
     if (!name) return;
     const slug = slugify(name);
     if (!slug) { setMessage({ tone: 'error', text: 'Please enter a valid team name.' }); return; }
+    const trimmedPc = newTeamPasscode.trim();
+    if (trimmedPc.length > 0 && trimmedPc.length < 4) {
+      setMessage({ tone: 'error', text: 'Passcode must be at least 4 characters (or leave blank to set later).' });
+      return;
+    }
     setCreatingTeam(true); setMessage(null);
     try {
       const { team } = await api.createTeam({ name, slug });
       // Immediately set passcode if provided
-      if (newTeamPasscode.trim().length >= 4) {
-        await api.setTeamPasscode(team.id, newTeamPasscode.trim());
+      if (trimmedPc.length >= 4) {
+        await api.setTeamPasscode(team.id, trimmedPc);
       }
       await loadTeams(team.id);
+      if (tab === 'passcodes') void loadPasscodes();
       setNewTeamName(''); setNewTeamPasscode(''); setShowNewTeam(false); setReportType('morning');
-      const pc = newTeamPasscode.trim().length >= 4;
+      const pc = trimmedPc.length >= 4;
       setMessage({
         tone: 'success',
         text: `Team "${team.name}" created${pc ? ' with passcode' : ' (no passcode yet — set one in Passcodes tab)'}. Build its forms below.`,
@@ -177,6 +198,51 @@ export function TemplatesPage() {
     } catch (err) {
       setMessage({ tone: 'error', text: err instanceof ApiRequestError ? err.message : 'Could not create the team.' });
     } finally { setCreatingTeam(false); }
+  }
+
+  // ── Rename team
+  async function handleRenameTeam() {
+    if (!selectedTeam) return;
+    const trimmed = renameDraft.trim();
+    if (!trimmed) return;
+    setSavingRename(true);
+    setMessage(null);
+    try {
+      const { team } = await api.updateTeam(selectedTeam.id, { name: trimmed });
+      await loadTeams(team.id);
+      setRenamingTeam(false);
+      setMessage({ tone: 'success', text: `Team renamed to "${team.name}".` });
+      if (tab === 'passcodes') void loadPasscodes();
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof ApiRequestError ? err.message : 'Could not rename the team.' });
+    } finally {
+      setSavingRename(false);
+    }
+  }
+
+  // ── Delete team
+  async function handleDeleteTeam() {
+    if (!confirmDeleteTeam) return;
+    setDeletingTeam(true);
+    setMessage(null);
+    try {
+      const res = await api.deleteTeam(confirmDeleteTeam.id, permanentDelete);
+      const remaining = teams.filter((t) => t.id !== confirmDeleteTeam.id);
+      setTeams(remaining);
+      if (teamId === confirmDeleteTeam.id) {
+        setTeamId(remaining[0]?.id ?? '');
+      }
+      setConfirmDeleteTeam(null);
+      setPermanentDelete(false);
+      setRenamingTeam(false);
+      setMessage({ tone: 'success', text: res.message });
+      if (tab === 'passcodes') void loadPasscodes();
+    } catch (err) {
+      setMessage({ tone: 'error', text: err instanceof ApiRequestError ? err.message : 'Could not delete the team.' });
+      setConfirmDeleteTeam(null);
+    } finally {
+      setDeletingTeam(false);
+    }
   }
 
   // ── Set / reset a single team passcode
@@ -197,6 +263,23 @@ export function TemplatesPage() {
     } catch (err) {
       setPcMsg((p) => ({ ...p, [key]: err instanceof ApiRequestError ? err.message : 'Failed to save.' }));
     } finally { setPcSaving((p) => ({ ...p, [key]: false })); }
+  }
+
+  // ── Revoke a team passcode
+  async function revokePasscode(row: PasscodeRow) {
+    if (!row.team_id) return;
+    const key = row.team_id;
+    setPcSaving((p) => ({ ...p, [key]: true }));
+    setPcMsg((p) => ({ ...p, [key]: '' }));
+    try {
+      await api.revokeTeamPasscode(key);
+      setPcMsg((p) => ({ ...p, [key]: 'Passcode revoked — team login disabled.' }));
+      void loadPasscodes();
+    } catch (err) {
+      setPcMsg((p) => ({ ...p, [key]: err instanceof ApiRequestError ? err.message : 'Failed to revoke.' }));
+    } finally {
+      setPcSaving((p) => ({ ...p, [key]: false }));
+    }
   }
 
   // ── Form question helpers
@@ -309,68 +392,146 @@ export function TemplatesPage() {
       {/* ── FORMS TAB ─────────────────────────────────────────────────── */}
       {tab === 'forms' && (
         <>
-          <div className="mt-5 flex flex-wrap gap-3">
-            <select value={teamId} onChange={(e) => setTeamId(e.target.value)} className="input-base max-w-xs py-2.5">
-              {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </select>
-            <div className="flex rounded-xl border border-beige-300 bg-white p-1">
-              {(['morning', 'eod'] as const).map((rt) => (
-                <button key={rt} onClick={() => setReportType(rt)}
-                  className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${reportType === rt ? 'bg-brand-500 text-white' : 'text-ink-soft'}`}>
-                  {rt === 'morning' ? 'Morning' : 'EOD'}
-                </button>
-              ))}
+          {teams.length === 0 ? (
+            <div className="mt-6 rounded-2xl border border-beige-200 bg-white p-8 text-center">
+              <p className="text-base font-bold text-ink">No active teams yet</p>
+              <p className="mt-1 text-sm text-ink-muted">Click &ldquo;+ New team&rdquo; above to create your first team.</p>
             </div>
-          </div>
-
-          {loadingForm ? <Spinner /> : (
-            <div className="mt-6 space-y-4">
-              <label className="block">
-                <span className="label-base">Form title</span>
-                <input className="input-base" value={title} onChange={(e) => setTitle(e.target.value)} />
-              </label>
-              {questions.map((q, i) => (
-                <div key={q.id ?? i} className={`card p-4 ${!q.is_active ? 'opacity-60' : ''}`}>
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-ink-muted">Field key</span>
-                        <input className="input-base py-2 text-sm" value={q.field_key} onChange={(e) => updateQuestion(i, { field_key: e.target.value.replace(/[^a-z0-9_]/g, '_') })} />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-ink-muted">Label</span>
-                        <input className="input-base py-2 text-sm" value={q.label} onChange={(e) => updateQuestion(i, { label: e.target.value })} />
-                      </label>
-                      <label className="block">
-                        <span className="mb-1 block text-xs font-semibold text-ink-muted">Type</span>
-                        <select className="input-base py-2 text-sm" value={q.question_type} onChange={(e) => updateQuestion(i, { question_type: e.target.value as QuestionType })}>
-                          {QUESTION_TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
-                        </select>
-                      </label>
-                      {(q.question_type === 'dropdown' || q.question_type === 'multi_select') && (
-                        <label className="block">
-                          <span className="mb-1 block text-xs font-semibold text-ink-muted">Options (comma separated)</span>
-                          <input className="input-base py-2 text-sm" value={(q.options ?? []).join(', ')} onChange={(e) => updateQuestion(i, { options: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
-                        </label>
-                      )}
-                    </div>
-                    <div className="flex flex-col items-end gap-1">
-                      <button aria-label="Move up" onClick={() => move(i, -1)} className="rounded-md px-2 py-1 text-ink-muted hover:bg-beige-200">↑</button>
-                      <button aria-label="Move down" onClick={() => move(i, 1)} className="rounded-md px-2 py-1 text-ink-muted hover:bg-beige-200">↓</button>
-                    </div>
+          ) : (
+            <>
+              <div className="mt-5 flex flex-wrap items-center gap-3">
+                <select
+                  aria-label="Select team"
+                  value={teamId}
+                  onChange={(e) => { setTeamId(e.target.value); setRenamingTeam(false); }}
+                  className="input-base max-w-xs py-2.5"
+                >
+                  {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </select>
+                <div className="flex rounded-xl border border-beige-300 bg-white p-1">
+                  {(['morning', 'eod'] as const).map((rt) => (
+                    <button key={rt} onClick={() => setReportType(rt)}
+                      className={`rounded-lg px-4 py-1.5 text-sm font-semibold transition ${reportType === rt ? 'bg-brand-500 text-white' : 'text-ink-soft'}`}>
+                      {rt === 'morning' ? 'Morning' : 'EOD'}
+                    </button>
+                  ))}
+                </div>
+                {selectedTeam && (
+                  <div className="flex items-center gap-2 sm:ml-auto">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setRenamingTeam((v) => !v);
+                        setRenameDraft(selectedTeam.name);
+                        setMessage(null);
+                      }}
+                      className="rounded-xl border border-beige-300 bg-white px-3 py-2 text-xs font-semibold text-ink hover:bg-paper transition"
+                    >
+                      {renamingTeam ? 'Cancel rename' : '✏️ Rename'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setConfirmDeleteTeam(selectedTeam);
+                        setPermanentDelete(false);
+                        setMessage(null);
+                      }}
+                      className="rounded-xl border border-red-200 bg-red-50/70 px-3 py-2 text-xs font-semibold text-red-700 hover:bg-red-100 transition"
+                    >
+                      🗑️ Delete team
+                    </button>
                   </div>
-                  <div className="mt-3 flex flex-wrap items-center gap-4">
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.is_required} onChange={(e) => updateQuestion(i, { is_required: e.target.checked })} />Required</label>
-                    <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.is_active} onChange={(e) => updateQuestion(i, { is_active: e.target.checked })} />Active</label>
-                    <button onClick={() => removeQuestion(i)} className="ml-auto text-sm font-semibold text-red-600 hover:text-red-700">Remove</button>
+                )}
+              </div>
+
+              {/* Inline rename bar */}
+              {renamingTeam && selectedTeam && (
+                <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl border border-beige-300 bg-white p-3">
+                  <input
+                    aria-label="New team name"
+                    className="input-base flex-1 min-w-[200px] py-2 text-sm"
+                    value={renameDraft}
+                    onChange={(e) => setRenameDraft(e.target.value)}
+                    onKeyDown={(e) => { if (e.key === 'Enter') void handleRenameTeam(); }}
+                    placeholder="Enter new team name"
+                  />
+                  <Button
+                    variant="primary"
+                    className="py-2 px-4 text-xs"
+                    loading={savingRename}
+                    disabled={!renameDraft.trim() || renameDraft.trim() === selectedTeam.name}
+                    onClick={() => void handleRenameTeam()}
+                  >
+                    Save name
+                  </Button>
+                </div>
+              )}
+
+              {/* Saved / Unsaved template indicator */}
+              {!loadingForm && (
+                <div className="mt-3 flex items-center gap-2">
+                  {template ? (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-300 bg-emerald-50 px-3 py-0.5 text-xs font-semibold text-emerald-800">
+                      ✓ Form active · v{template.version}
+                    </span>
+                  ) : (
+                    <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-300 bg-amber-50 px-3 py-0.5 text-xs font-semibold text-amber-800">
+                      ⚠️ Not saved yet — click &ldquo;Save form&rdquo; to publish for members
+                    </span>
+                  )}
+                </div>
+              )}
+
+              {loadingForm ? <Spinner /> : (
+                <div className="mt-5 space-y-4">
+                  <label className="block">
+                    <span className="label-base">Form title</span>
+                    <input className="input-base" value={title} onChange={(e) => setTitle(e.target.value)} />
+                  </label>
+                  {questions.map((q, i) => (
+                    <div key={q.id ?? i} className={`card p-4 ${!q.is_active ? 'opacity-60' : ''}`}>
+                      <div className="flex items-start justify-between gap-3">
+                        <div className="grid flex-1 grid-cols-1 gap-3 sm:grid-cols-2">
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-muted">Field key</span>
+                            <input className="input-base py-2 text-sm" value={q.field_key} onChange={(e) => updateQuestion(i, { field_key: e.target.value.replace(/[^a-z0-9_]/g, '_') })} />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-muted">Label</span>
+                            <input className="input-base py-2 text-sm" value={q.label} onChange={(e) => updateQuestion(i, { label: e.target.value })} />
+                          </label>
+                          <label className="block">
+                            <span className="mb-1 block text-xs font-semibold text-ink-muted">Type</span>
+                            <select className="input-base py-2 text-sm" value={q.question_type} onChange={(e) => updateQuestion(i, { question_type: e.target.value as QuestionType })}>
+                              {QUESTION_TYPES.map((t) => <option key={t.v} value={t.v}>{t.l}</option>)}
+                            </select>
+                          </label>
+                          {(q.question_type === 'dropdown' || q.question_type === 'multi_select') && (
+                            <label className="block">
+                              <span className="mb-1 block text-xs font-semibold text-ink-muted">Options (comma separated)</span>
+                              <input className="input-base py-2 text-sm" value={(q.options ?? []).join(', ')} onChange={(e) => updateQuestion(i, { options: e.target.value.split(',').map((s) => s.trim()).filter(Boolean) })} />
+                            </label>
+                          )}
+                        </div>
+                        <div className="flex flex-col items-end gap-1">
+                          <button aria-label="Move up" onClick={() => move(i, -1)} className="rounded-md px-2 py-1 text-ink-muted hover:bg-beige-200">↑</button>
+                          <button aria-label="Move down" onClick={() => move(i, 1)} className="rounded-md px-2 py-1 text-ink-muted hover:bg-beige-200">↓</button>
+                        </div>
+                      </div>
+                      <div className="mt-3 flex flex-wrap items-center gap-4">
+                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.is_required} onChange={(e) => updateQuestion(i, { is_required: e.target.checked })} />Required</label>
+                        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={q.is_active} onChange={(e) => updateQuestion(i, { is_active: e.target.checked })} />Active</label>
+                        <button onClick={() => removeQuestion(i)} className="ml-auto text-sm font-semibold text-red-600 hover:text-red-700">Remove</button>
+                      </div>
+                    </div>
+                  ))}
+                  <div className="flex flex-wrap justify-between gap-3">
+                    <Button variant="outline" onClick={addQuestion}>+ Add question</Button>
+                    <Button variant="primary" loading={saving} disabled={!canSave} onClick={() => void saveForm()}>Save form</Button>
                   </div>
                 </div>
-              ))}
-              <div className="flex flex-wrap justify-between gap-3">
-                <Button variant="outline" onClick={addQuestion}>+ Add question</Button>
-                <Button variant="primary" loading={saving} disabled={!canSave} onClick={() => void saveForm()}>Save form</Button>
-              </div>
-            </div>
+              )}
+            </>
           )}
         </>
       )}
@@ -379,7 +540,7 @@ export function TemplatesPage() {
       {tab === 'passcodes' && (
         <div className="mt-5">
           <p className="text-sm text-ink-muted">
-            Set or reset the passcode for any team. Members use this to log in. Changes take effect immediately.
+            Set, reset, or revoke the passcode for any team. Members use this to log in. Changes take effect immediately.
           </p>
 
           {loadingPasscodes ? <Spinner /> : (
@@ -400,22 +561,82 @@ export function TemplatesPage() {
               <div className="my-2 border-t border-beige-200" />
               <p className="text-xs font-semibold uppercase tracking-wide text-ink-muted">Team passcodes</p>
 
-              {passcodes.filter((r) => r.grants_role !== 'owner').map((row) => (
-                <PasscodeManageRow
-                  key={row.team_id ?? row.label ?? 'unknown'}
-                  label={row.team_name ?? row.label ?? '—'}
-                  teamId={row.team_id ?? ''}
-                  role="member"
-                  hasPasscode={row.hasPasscode}
-                  draft={pcDrafts[row.team_id ?? ''] ?? ''}
-                  setDraft={(v) => setPcDrafts((p) => ({ ...p, [row.team_id ?? '']: v }))}
-                  saving={pcSaving[row.team_id ?? ''] ?? false}
-                  msg={pcMsg[row.team_id ?? ''] ?? ''}
-                  onSave={() => void savePasscode(row)}
-                />
-              ))}
+              {passcodes.filter((r) => r.grants_role !== 'owner').length === 0 ? (
+                <p className="rounded-2xl border border-beige-200 bg-white px-4 py-6 text-center text-sm text-ink-muted">
+                  No teams yet.
+                </p>
+              ) : (
+                passcodes.filter((r) => r.grants_role !== 'owner').map((row) => {
+                  const matchedTeam = teams.find((t) => t.id === row.team_id);
+                  return (
+                    <PasscodeManageRow
+                      key={row.team_id ?? row.label ?? 'unknown'}
+                      label={row.team_name ?? row.label ?? '—'}
+                      teamId={row.team_id ?? ''}
+                      role="member"
+                      hasPasscode={row.hasPasscode}
+                      draft={pcDrafts[row.team_id ?? ''] ?? ''}
+                      setDraft={(v) => setPcDrafts((p) => ({ ...p, [row.team_id ?? '']: v }))}
+                      saving={pcSaving[row.team_id ?? ''] ?? false}
+                      msg={pcMsg[row.team_id ?? ''] ?? ''}
+                      onSave={() => void savePasscode(row)}
+                      onRevoke={row.hasPasscode && row.team_id ? () => void revokePasscode(row) : undefined}
+                      onDeleteTeam={matchedTeam ? () => { setConfirmDeleteTeam(matchedTeam); setPermanentDelete(false); setMessage(null); } : undefined}
+                    />
+                  );
+                })
+              )}
             </div>
           )}
+        </div>
+      )}
+
+      {/* ── Delete team confirmation modal ────────────────────────────── */}
+      {confirmDeleteTeam && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-xs"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="delete-team-title"
+        >
+          <div className="w-full max-w-md rounded-2xl border border-beige-200 bg-white p-6 shadow-2xl">
+            <h2 id="delete-team-title" className="text-lg font-extrabold text-ink">
+              Delete &ldquo;{confirmDeleteTeam.name}&rdquo;?
+            </h2>
+            <p className="mt-2 text-sm text-ink-soft">
+              Teams with no submitted reports are permanently deleted along with their forms and passcode.
+              If reports exist, the team is archived and its passcode is disabled so past reports stay in History.
+            </p>
+            <label className="mt-4 flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50/60 p-3 text-xs text-red-900">
+              <input
+                type="checkbox"
+                className="mt-0.5"
+                checked={permanentDelete}
+                onChange={(e) => setPermanentDelete(e.target.checked)}
+              />
+              <span>
+                <strong>Also permanently delete all submitted reports</strong> for this team (cannot be undone).
+              </span>
+            </label>
+            <div className="mt-5 flex justify-end gap-2">
+              <Button
+                variant="outline"
+                className="py-2 px-4 text-xs"
+                disabled={deletingTeam}
+                onClick={() => { setConfirmDeleteTeam(null); setPermanentDelete(false); }}
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="danger"
+                className="py-2 px-4 text-xs"
+                loading={deletingTeam}
+                onClick={() => void handleDeleteTeam()}
+              >
+                Delete team
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </PageShell>
@@ -424,17 +645,19 @@ export function TemplatesPage() {
 
 // ─── Passcode manage row ─────────────────────────────────────────────────────
 function PasscodeManageRow({
-  label, role, hasPasscode, draft, setDraft, saving, msg, onSave,
+  label, role, hasPasscode, draft, setDraft, saving, msg, onSave, onRevoke, onDeleteTeam,
 }: {
   label: string; teamId: string; role: string; hasPasscode: boolean;
   draft: string; setDraft: (v: string) => void;
   saving: boolean; msg: string; onSave: () => void;
+  onRevoke?: () => void;
+  onDeleteTeam?: () => void;
 }) {
   const [expanded, setExpanded] = useState(false);
 
   return (
     <div className={`rounded-2xl border px-4 py-4 ${hasPasscode ? 'border-beige-200 bg-card' : 'border-amber-200 bg-amber-50/50'}`}>
-      <div className="flex items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <span className={`shrink-0 grid h-8 w-8 place-items-center rounded-full text-sm ${hasPasscode ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
             {hasPasscode ? '🔑' : '⚠️'}
@@ -444,12 +667,35 @@ function PasscodeManageRow({
             <p className="text-[11px] text-ink-muted capitalize">{role} · {hasPasscode ? 'Passcode set' : 'No passcode — team cannot log in'}</p>
           </div>
         </div>
-        <button
-          onClick={() => setExpanded((v) => !v)}
-          className="shrink-0 rounded-xl border border-beige-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper"
-        >
-          {expanded ? 'Cancel' : hasPasscode ? 'Reset passcode' : 'Set passcode'}
-        </button>
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setExpanded((v) => !v)}
+            className="rounded-xl border border-beige-300 bg-white px-3 py-1.5 text-xs font-semibold text-ink hover:bg-paper"
+          >
+            {expanded ? 'Cancel' : hasPasscode ? 'Reset passcode' : 'Set passcode'}
+          </button>
+          {onRevoke && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onRevoke}
+              className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-800 hover:bg-amber-100 disabled:opacity-50"
+            >
+              Revoke
+            </button>
+          )}
+          {onDeleteTeam && (
+            <button
+              type="button"
+              disabled={saving}
+              onClick={onDeleteTeam}
+              className="rounded-xl border border-red-200 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-100 disabled:opacity-50"
+            >
+              Delete
+            </button>
+          )}
+        </div>
       </div>
 
       {expanded && (

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { api } from '../lib/api.js';
+import { loadToken } from '../lib/session.js';
 import { Alert } from '../components/Alert.js';
 import { Button } from '../components/Button.js';
 import { EmptyState } from '../components/EmptyState.js';
@@ -122,9 +123,15 @@ export function DashboardPage() {
       reportType: reportType || undefined,
       status: status || undefined,
     });
-    // Cookie is sent automatically via credentials: 'include'
-    fetch(url, { credentials: 'include' })
-      .then((r) => r.blob())
+    const headers: Record<string, string> = {};
+    const token = loadToken();
+    if (token) headers['x-team-session'] = token;
+
+    fetch(url, { credentials: 'include', headers })
+      .then((r) => {
+        if (!r.ok) throw new Error(`Export failed (${r.status})`);
+        return r.blob();
+      })
       .then((blob) => {
         const href = URL.createObjectURL(blob);
         const a = document.createElement('a');
@@ -497,8 +504,8 @@ export function DashboardPage() {
                                 ✓ Submitted
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-1 rounded-full border border-rose-300 bg-rose-50 px-2.5 py-0.5 text-xs font-bold text-rose-800">
-                                {r.status}
+                              <span className="inline-flex items-center gap-1 rounded-full border border-sky-300 bg-sky-50 px-2.5 py-0.5 text-xs font-bold text-sky-800">
+                                ✓ {r.status}
                               </span>
                             )}
                             {r.revision_number > 0 && (
@@ -686,13 +693,13 @@ function DataTable({
 
 function QuickLink({ to, icon, title, desc }: { to: string; icon: string; title: string; desc: string }) {
   return (
-    <a href={to} className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
+    <Link to={to} className="card flex items-center gap-3 p-4 transition hover:-translate-y-0.5 hover:shadow-md">
       <span className="text-2xl shrink-0" aria-hidden>{icon}</span>
       <div>
         <p className="text-sm font-bold text-ink">{title}</p>
         <p className="text-xs text-ink-muted">{desc}</p>
       </div>
-    </a>
+    </Link>
   );
 }
 

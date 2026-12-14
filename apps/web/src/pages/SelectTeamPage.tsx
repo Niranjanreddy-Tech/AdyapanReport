@@ -96,7 +96,7 @@ export function SelectTeamPage() {
     setTodayHistory([]);
     Promise.all([
       api.teams(),
-      api.history({ dateFrom: today, dateTo: today, pageSize: 20, page: 1 }),
+      api.history({ dateFrom: today, dateTo: today, pageSize: 100, page: 1 }),
     ])
       .then(([teamsRes, histRes]) => {
         setTeams(teamsRes.teams);
@@ -124,7 +124,7 @@ export function SelectTeamPage() {
 
   const totalExpected = teams.length * 2; // morning + eod per team
   const totalDone = todayHistory.length;
-  const completionPct = totalExpected > 0 ? Math.round((totalDone / totalExpected) * 100) : 0;
+  const completionPct = totalExpected > 0 ? Math.min(100, Math.round((totalDone / totalExpected) * 100)) : 0;
 
   return (
     <div className="min-h-screen bg-paper">
