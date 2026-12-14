@@ -29,7 +29,6 @@ const VERCEL_DEPLOYMENT_RE =
 
 const DEFAULT_ALLOWED_ORIGINS = new Set([
   'https://report.adyapan.com',
-  'https://adyapanreport.vercel.app',
   'https://adyapan-report-tawny.vercel.app',
 ]);
 

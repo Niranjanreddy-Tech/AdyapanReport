@@ -13,8 +13,9 @@ describe('CORS origin allowlist', () => {
     expect(isAllowedOrigin('http://localhost:5173')).toBe(true);
   });
 
-  it('rejects unrelated origins and arbitrary vercel apps', () => {
+  it('rejects unrelated origins and deprecated vercel apps', () => {
     expect(isAllowedOrigin('https://evil-site.com')).toBe(false);
     expect(isAllowedOrigin('https://someone-else.vercel.app')).toBe(false);
+    expect(isAllowedOrigin('https://adyapanreport.vercel.app')).toBe(false);
   });
 });
